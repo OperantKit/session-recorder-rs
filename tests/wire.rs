@@ -406,10 +406,12 @@ fn the_file_sink_writes_each_event_through() {
     sink.write_stimulus_on(1.0, "tone").unwrap();
     sink.write_stimulus_off(2.0, "tone").unwrap();
     sink.write_phase_exit(2.0, "p").unwrap();
+    sink.write_phase_exit_ended_by(2.0, "p", "experimenter")
+        .unwrap();
     // Read while the sink is still open.
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.ends_with(
-        "# ---\n0.5\tresponse\t1\t-\t-\n1.0\tphase_enter\tp\t\\-\t-\t-\t-\n1.0\tstimulus_on\ttone\n2.0\tstimulus_off\ttone\n2.0\tphase_exit\tp\n"
+        "# ---\n0.5\tresponse\t1\t-\t-\n1.0\tphase_enter\tp\t\\-\t-\t-\t-\n1.0\tstimulus_on\ttone\n2.0\tstimulus_off\ttone\n2.0\tphase_exit\tp\t-\n2.0\tphase_exit\tp\texperimenter\n"
     ), "{text}");
     let mut again = OklSink::new(&path).unwrap();
     assert!(

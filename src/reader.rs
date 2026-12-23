@@ -40,6 +40,9 @@ pub struct PhaseMarker {
     pub label: String,
     /// Context; empty for the end of a phase.
     pub context: PhaseContext,
+    /// What ended the phase; `None` for its start and where the log does not
+    /// say.
+    pub ended_by: Option<String>,
 }
 
 /// Everything read from a log.
@@ -156,10 +159,15 @@ fn phase_marker(kind: PhaseKind, record: &ParsedRecord) -> Result<PhaseMarker, O
         },
         PhaseKind::Exit => PhaseContext::default(),
     };
+    let ended_by = match kind {
+        PhaseKind::Enter => None,
+        PhaseKind::Exit => text("ended_by"),
+    };
     Ok(PhaseMarker {
         kind,
         timestamp: record.timestamp,
         label,
         context,
+        ended_by,
     })
 }

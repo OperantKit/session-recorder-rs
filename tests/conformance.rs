@@ -7,7 +7,7 @@ mod common;
 
 use common::{conformance_root, parse_all, txt_files, write_all};
 use session_recorder::format::canonical_codebook;
-use session_recorder::{read_str, OklError, OnUnknown};
+use session_recorder::{read_str, OklError, OnUnknown, PhaseKind};
 use std::path::PathBuf;
 
 fn files(kind: &str) -> Option<Vec<PathBuf>> {
@@ -125,4 +125,53 @@ fn invalid_files_are_rejected_for_the_stated_reason() {
         };
         assert!(expected, "{file}: {err}");
     }
+}
+
+fn ended_by(file: &str) -> Option<Vec<(String, Option<String>)>> {
+    let path = files("valid")?.into_iter().find(|p| name(p) == file);
+    let Some(path) = path else {
+        eprintln!("SKIP: {file} is not in the OperantKitLog checkout");
+        return None;
+    };
+    let text = std::fs::read_to_string(path).unwrap();
+    let log = read_str(&text, OnUnknown::Error).unwrap();
+    Some(
+        log.phase_markers
+            .into_iter()
+            .filter(|m| m.kind == PhaseKind::Exit)
+            .map(|m| (m.label, m.ended_by))
+            .collect(),
+    )
+}
+
+#[test]
+fn what_ended_each_phase_is_read() {
+    let Some(exits) = ended_by("08-phase-ended-by.txt") else {
+        return;
+    };
+    let exits: Vec<_> = exits
+        .iter()
+        .map(|(label, by)| (label.as_str(), by.as_deref()))
+        .collect();
+    assert_eq!(
+        exits,
+        [
+            ("habituation", Some("experimenter")),
+            ("lever_exposure", Some("responses")),
+            ("training", Some("reinforcers")),
+            ("post_session", Some("time")),
+            ("removal", None),
+        ]
+    );
+}
+
+#[test]
+fn a_file_without_the_ended_by_column_reads_as_absent() {
+    let Some(exits) = ended_by("02-full-canonical.txt") else {
+        return;
+    };
+    assert_eq!(
+        exits,
+        [("Train".to_string(), None), ("Test".to_string(), None)]
+    );
 }

@@ -68,7 +68,13 @@ pub fn write_through_sink(parsed: &Parsed) -> Result<String, OklError> {
                 };
                 sink.write_phase_enter(r.timestamp, &label, &context)?;
             }
-            "phase_exit" => sink.write_phase_exit(r.timestamp, &text(r, "label").unwrap())?,
+            "phase_exit" => {
+                let label = text(r, "label").unwrap();
+                match text(r, "ended_by") {
+                    Some(by) => sink.write_phase_exit_ended_by(r.timestamp, &label, &by)?,
+                    None => sink.write_phase_exit(r.timestamp, &label)?,
+                }
+            }
             "stimulus_on" => sink.write_stimulus_on(r.timestamp, &text(r, "stimulus").unwrap())?,
             "stimulus_off" => {
                 sink.write_stimulus_off(r.timestamp, &text(r, "stimulus").unwrap())?

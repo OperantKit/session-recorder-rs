@@ -109,7 +109,7 @@ const CANONICAL: [(&str, &str); 9] = [
         PHASE_ENTER,
         "label:str name:str? time:str? location:str? cue:str?",
     ),
-    (PHASE_EXIT, "label:str"),
+    (PHASE_EXIT, "label:str ended_by:str?"),
     (STIMULUS_ON, "stimulus:str"),
     (STIMULUS_OFF, "stimulus:str"),
 ];
@@ -809,12 +809,23 @@ pub fn encode_phase_enter(timestamp: f64, label: &str, context: &PhaseContext) -
     )
 }
 
-/// Encode the end of a phase.
+/// Encode the end of a phase without saying what ended it.
 pub fn encode_phase_exit(timestamp: f64, label: &str) -> String {
     format!(
-        "{}\t{PHASE_EXIT}\t{}",
+        "{}\t{PHASE_EXIT}\t{}\t{ABSENT}",
         fmt_float(timestamp),
         encode_str(label)
+    )
+}
+
+/// Encode the end of a phase and what ended it: `experimenter`, `time`,
+/// `responses`, `reinforcers`, or another word for a reason outside these.
+pub fn encode_phase_exit_ended_by(timestamp: f64, label: &str, ended_by: &str) -> String {
+    format!(
+        "{}\t{PHASE_EXIT}\t{}\t{}",
+        fmt_float(timestamp),
+        encode_str(label),
+        encode_str(ended_by)
     )
 }
 

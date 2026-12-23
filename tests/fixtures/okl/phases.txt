@@ -11,7 +11,7 @@
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 # ---
@@ -81,7 +81,7 @@
 52.34078909926381	state_change	REINFORCING	RUNNING
 52.34078909926381	state_change	RUNNING	FINISHED
 52.34078909926381	stimulus_off	houselight
-52.34078909926381	phase_exit	acquisition
+52.34078909926381	phase_exit	acquisition	-
 52.34078909926381	phase_enter	extinction	B	-	-	-
 52.34078909926381	state_change	IDLE	RUNNING
 53.90023584265109	response	1	-	53.90023584265109
@@ -135,7 +135,7 @@
 111.11134993590306	response	49	-	111.11134993590306
 111.36833020812136	response	50	-	111.36833020812136
 113.45170886165053	state_change	RUNNING	FINISHED
-113.45170886165053	phase_exit	extinction
+113.45170886165053	phase_exit	extinction	-
 113.45170886165053	phase_enter	test	A	-	-	-
 113.45170886165053	stimulus_on	houselight
 113.45170886165053	state_change	IDLE	RUNNING
@@ -177,4 +177,4 @@
 142.55342685827497	response	36	-	142.55342685827497
 144.8764203771945	state_change	RUNNING	FINISHED
 144.8764203771945	stimulus_off	houselight
-144.8764203771945	phase_exit	test
+144.8764203771945	phase_exit	test	-

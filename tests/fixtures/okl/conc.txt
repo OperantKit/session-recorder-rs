@@ -12,7 +12,7 @@
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 # ---

@@ -51,9 +51,22 @@ impl<W: Write> OklWriter<W> {
         self.line(format::encode_phase_enter(timestamp, label, context))
     }
 
-    /// Write the end of a phase.
+    /// Write the end of a phase without saying what ended it.
     pub fn write_phase_exit(&mut self, timestamp: f64, label: &str) -> Result<(), OklError> {
         self.line(format::encode_phase_exit(timestamp, label))
+    }
+
+    /// Write the end of a phase and what ended it; see
+    /// [`format::encode_phase_exit_ended_by`].
+    pub fn write_phase_exit_ended_by(
+        &mut self,
+        timestamp: f64,
+        label: &str,
+        ended_by: &str,
+    ) -> Result<(), OklError> {
+        self.line(format::encode_phase_exit_ended_by(
+            timestamp, label, ended_by,
+        ))
     }
 
     /// Write the onset of a stimulus presentation.
@@ -150,9 +163,21 @@ impl OklSink {
         self.writer()?.write_phase_enter(timestamp, label, context)
     }
 
-    /// Write the end of a phase.
+    /// Write the end of a phase without saying what ended it.
     pub fn write_phase_exit(&mut self, timestamp: f64, label: &str) -> Result<(), OklError> {
         self.writer()?.write_phase_exit(timestamp, label)
+    }
+
+    /// Write the end of a phase and what ended it; see
+    /// [`format::encode_phase_exit_ended_by`].
+    pub fn write_phase_exit_ended_by(
+        &mut self,
+        timestamp: f64,
+        label: &str,
+        ended_by: &str,
+    ) -> Result<(), OklError> {
+        self.writer()?
+            .write_phase_exit_ended_by(timestamp, label, ended_by)
     }
 
     /// Write the onset of a stimulus presentation.
