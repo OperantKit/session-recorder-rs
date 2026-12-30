@@ -2,24 +2,20 @@
 
 :gb: [English README](README.md)
 
-OKL v1 (OperantKitLog v1) のセッションの記録を Rust で読み書きする。ファイルは
-Python の [session-recorder](https://github.com/OperantKit/session-recorder) と
-同じ物で、形式の仕様は
-[OperantKitLog](https://github.com/OperantKit/OperantKitLog) にある。
+**セッション記録の Rust 実装。**
 
-外部の crate には依存しない。セッションを進めるのはこの crate の仕事ではなく、
-セッションのエンジンにも依存しない。
+セッションの出来事を [OperantKitLog](https://github.com/OperantKit/OperantKitLog) (OKL) のテキストへ写し、テキストを型のある出来事へ戻す。Python 実装の [session-recorder](https://github.com/OperantKit/session-recorder) と同じ形式を読み書きし、互いの記録を読む。
 
-## 使い方
+## 保証
 
-crate の名前は `session-recorder`:
+- **バイト単位の一致。** Python 実装が書いた試験用の記録は、読んで書き直すと、バイト単位で一致する。小数の表記も Python の `repr` に従う。
+- **逐次性。** `OklSink` は緩衝しない。書き込みの呼び出しが返った行は、プログラムが止まっても残る。
+- **非上書き。** 中身のあるファイルにはヘッダを書かず、エラーとする。
+- **不完全な行の除去。** 書き込みの途中で切れた最後の行を捨て、それ以前を読む。
+- **仕様への適合。** OperantKitLog の[適合テスト](https://github.com/OperantKit/OperantKitLog/tree/main/spec/conformance)を、受理と拒否の両方について検査する。
+- **安全性。** `unsafe` を含まない (`#![forbid(unsafe_code)]`)。
 
-```toml
-[dependencies]
-session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
-```
-
-記録を書き、読み戻す:
+## インタフェース
 
 ```rust,no_run
 use session_recorder::{
@@ -42,54 +38,62 @@ fn main() -> Result<(), OklError> {
     sink.write_stimulus_off(2.0, "tone")?;
 
     let log = read_log("demo.txt", OnUnknown::Error)?;
-    assert_eq!(log.events.len(), 1);
-    assert_eq!(log.raw_records.len(), 3);
+    assert_eq!(log.events.len(), 1); // 反応
+    assert_eq!(log.raw_records.len(), 3); // 刺激を含むすべての行
     Ok(())
 }
 ```
 
-`OklSink` はファイルに書き、`MemorySink` は記録をメモリに持ち、`OklWriter` は任意の
-`std::io::Write` に書く。
+`demo.txt` の本体は次のとおりである。左から、時刻 (秒)、出来事の種類、その列を示す。
 
-## Python のパッケージと同じ点
+```text
+0.5	response	1	-	-
+1.0	stimulus_on	tone
+2.0	stimulus_off	tone
+```
 
-- ヘッダ、正式な codebook、エスケープ、出来事の種類ごとの列。
-- 小数の書き方: `format::fmt_float` は Python の `repr(float)` と同じ文字列を返す。
+| 書き込みの対象 | 型 |
+|---|---|
+| ファイル | `OklSink` |
+| メモリ | `MemorySink` |
+| `std::io::Write` を実装する任意の型 | `OklWriter` |
 
-テストで確かめていること:
+いずれも `EventSink` を実装する。
 
-- OperantKitLog の valid のファイルは全部読めて、書き戻しても値が変わらない。
-  invalid のファイルは全部、ファイルに書かれた理由で拒否する。
-- valid のファイルは、`03-tsv-escapes.txt` と `04-empty-body.txt` を除いて、書き戻すと
-  バイト単位で一致する。この 2 つは Python の writer でも一致しない。
-- Python が書いた記録 (`tests/fixtures/okl/`) は、書き直すとバイト単位で一致する。
+## 導入
 
-逆の向き (この crate が書いた物を Python が読む) は
-`scripts/check_python_roundtrip.py` で確かめる。
+Rust 1.84 以上を要する。ほかの crate には依存しない。
 
-## 違う点
+```toml
+[dependencies]
+session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
+```
 
-| 場面 | Python | この crate |
-|---|---|---|
-| codebook に無い種類 | `"warn"`・`"skip"`・`"error"` | `OnUnknown::Skip` か `OnUnknown::Error`。何も表示せず、飛ばした種類は `SessionLog::unknown_types` に入る |
-| ヘッダの未知の最上位のキー | 警告し、`metadata` に残す | `metadata` に残し、`unknown_keys` に並べる |
-| `wall_clock_start` | 日時として読む | ファイルの文字列のまま持ち、検査しない |
-| 行の区切り | Unicode の行の区切りを全部使う | 仕様どおり LF と CRLF だけ |
-| 最後の行が文字の途中で切れている | 復号の誤りになる | 書きかけの最後の行と同じく捨てる |
-| 整数 | 大きさの制限なし | 64 ビット。超える値は誤りになる |
+## 境界
 
-MED-PC のファイルの読み込みは含まない。
+- MED-PC のファイルを読まない。変換は [Python 実装](https://github.com/OperantKit/session-recorder/blob/main/docs/ja/medpc.md)が担う。
+- 整数は 64 ビットに限る。未知の種類の報告など、Python 実装と扱いの異なる場面がある。[違う点](docs/ja/python-parity.md#違う点)
 
-## テスト
+## 位置
 
-```bash
+| 層 | パッケージ |
+|---|---|
+| 記録の仕様 | [OperantKitLog](https://github.com/OperantKit/OperantKitLog) |
+| セッションの進行 | [experiment-core-rs](https://github.com/OperantKit/experiment-core-rs) |
+| **記録の読み書き** | **session-recorder-rs**、[session-recorder](https://github.com/OperantKit/session-recorder) |
+| 図と分析 | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
+
+## 検証
+
+適合テストは OperantKitLog が持つ。隣に clone して実行する。無ければ、その検査を飛ばす。
+
+```sh
+git clone https://github.com/OperantKit/OperantKitLog
+git clone https://github.com/OperantKit/session-recorder-rs
+cd session-recorder-rs
 cargo test
 ```
 
-適合テストは、親ディレクトリのどれかの隣にある OperantKitLog の checkout か、
-`OKL_CONFORMANCE_ROOT` (`valid/` と `invalid/` を持つディレクトリ) からファイルを読む。
-どちらも無ければ `SKIP` と表示して通る (`cargo test -- --nocapture` で見える)。
+[Python との比較](docs/ja/python-parity.md)
 
-## ライセンス
-
-MIT。[LICENSE](LICENSE) を参照。
+MIT ライセンス。[LICENSE](LICENSE)

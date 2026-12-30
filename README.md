@@ -2,24 +2,20 @@
 
 :jp: [日本語版 README](README.ja.md)
 
-Reads and writes OKL v1 (OperantKitLog v1) session logs in Rust. The files are
-the same as those of the Python
-[session-recorder](https://github.com/OperantKit/session-recorder); the format
-is specified by [OperantKitLog](https://github.com/OperantKit/OperantKitLog).
+**The Rust implementation of session records.**
 
-No external dependencies. Running a session is not this crate's job, and it
-depends on no session engine.
+It writes the events of a session as [OperantKitLog](https://github.com/OperantKit/OperantKitLog) (OKL) text and turns that text back into typed events. It reads and writes the same format as the Python implementation, [session-recorder](https://github.com/OperantKit/session-recorder), and each reads the records of the other.
 
-## Use
+## Guarantees
 
-The crate is named `session-recorder`:
+- **Identical bytes.** The test records written by the Python implementation are byte-identical when read and written again. Decimal numbers follow the spelling of Python's `repr`.
+- **Written as it happens.** `OklSink` does not buffer. Once a write call returns, the line remains even if the program stops.
+- **Never overwrites.** A file that already has content gives an error instead of receiving a header.
+- **Incomplete lines are dropped.** A last line cut off while being written is discarded, and everything before it is read.
+- **Conforms to the specification.** The crate is tested against the [conformance suite](https://github.com/OperantKit/OperantKitLog/tree/main/spec/conformance) of OperantKitLog, for both acceptance and rejection.
+- **Safe.** It contains no `unsafe` code (`#![forbid(unsafe_code)]`).
 
-```toml
-[dependencies]
-session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
-```
-
-Write a log, then read it back:
+## Interface
 
 ```rust,no_run
 use session_recorder::{
@@ -42,58 +38,62 @@ fn main() -> Result<(), OklError> {
     sink.write_stimulus_off(2.0, "tone")?;
 
     let log = read_log("demo.txt", OnUnknown::Error)?;
-    assert_eq!(log.events.len(), 1);
-    assert_eq!(log.raw_records.len(), 3);
+    assert_eq!(log.events.len(), 1); // the response
+    assert_eq!(log.raw_records.len(), 3); // every line, the tone included
     Ok(())
 }
 ```
 
-`OklSink` writes to a file, `MemorySink` keeps the log in memory, and
-`OklWriter` takes any `std::io::Write`.
+The body of `demo.txt` is as follows. From the left: the time in seconds, the type of event, and its columns.
 
-## What it shares with the Python package
+```text
+0.5	response	1	-	-
+1.0	stimulus_on	tone
+2.0	stimulus_off	tone
+```
 
-- The header, the canonical codebook, the escapes and the columns of each
-  event type.
-- The spelling of floats: `format::fmt_float` gives the same characters as
-  Python's `repr(float)`.
+| Destination | Type |
+|---|---|
+| A file | `OklSink` |
+| Memory | `MemorySink` |
+| Any type that implements `std::io::Write` | `OklWriter` |
 
-Checked by the tests:
+All of them implement `EventSink`.
 
-- every valid file of OperantKitLog is read and keeps its values when written
-  back, and every invalid file is rejected for the reason it states;
-- of the valid files, all are reproduced byte for byte except
-  `03-tsv-escapes.txt` and `04-empty-body.txt`, which the Python writer does
-  not reproduce either;
-- logs written by Python (`tests/fixtures/okl/`) are reproduced byte for byte.
+## Installation
 
-`scripts/check_python_roundtrip.py` checks the other direction: Python reads
-what this crate writes.
+Rust 1.84 or newer is required. There are no other dependencies.
 
-## Where it differs
+```toml
+[dependencies]
+session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
+```
 
-| Case | Python | This crate |
-|---|---|---|
-| A type the codebook does not declare | `"warn"`, `"skip"` or `"error"` | `OnUnknown::Skip` or `OnUnknown::Error`; nothing is printed, skipped types are in `SessionLog::unknown_types` |
-| An unknown top-level header key | warns, keeps it in `metadata` | keeps it in `metadata` and lists it in `unknown_keys` |
-| `wall_clock_start` | parsed as a date and time | kept as the string in the file, not checked |
-| Line ends | every Unicode line end separates lines | only LF and CRLF, as the specification says |
-| A last line cut inside a character | decoding error | dropped like any incomplete last line |
-| Integers | any size | 64-bit; a larger one is an error |
+## Scope
 
-Reading MED-PC files is not included.
+- MED-PC files are not read. The [Python implementation](https://github.com/OperantKit/session-recorder/blob/main/docs/en/medpc.md) converts them.
+- Integers are limited to 64 bits. Some situations, such as the report of unknown types, are handled differently from Python. [Differences](docs/en/python-parity.md#where-it-differs)
 
-## Tests
+## Position
 
-```bash
+| Layer | Package |
+|---|---|
+| Specification of the record | [OperantKitLog](https://github.com/OperantKit/OperantKitLog) |
+| Running sessions | [experiment-core-rs](https://github.com/OperantKit/experiment-core-rs) |
+| **Reading and writing records** | **session-recorder-rs**, [session-recorder](https://github.com/OperantKit/session-recorder) |
+| Figures and analysis | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
+
+## Verification
+
+The conformance suite belongs to OperantKitLog. Clone it next to this repository. Without it, those checks are skipped.
+
+```sh
+git clone https://github.com/OperantKit/OperantKitLog
+git clone https://github.com/OperantKit/session-recorder-rs
+cd session-recorder-rs
 cargo test
 ```
 
-The conformance tests read the files of OperantKitLog from a checkout beside
-one of the parent directories, or from `OKL_CONFORMANCE_ROOT` (the directory
-holding `valid/` and `invalid/`). Without either they print `SKIP` and pass;
-`cargo test -- --nocapture` shows it.
+[Comparison with Python](docs/en/python-parity.md)
 
-## License
-
-MIT. See [LICENSE](LICENSE).
+MIT License. [LICENSE](LICENSE)

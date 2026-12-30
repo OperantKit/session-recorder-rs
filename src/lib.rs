@@ -28,6 +28,10 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.ja.md")]
+struct ReadmeJaDoctests;
+
 mod error;
 pub mod events;
 pub mod format;
