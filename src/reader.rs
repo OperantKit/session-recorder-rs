@@ -14,9 +14,9 @@ use std::path::Path;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OnUnknown {
     /// Skip the line.
-    #[default]
     Skip,
-    /// Stop with [`OklError::UnknownType`].
+    /// Stop with [`OklError::UnknownType`]: the file is invalid.
+    #[default]
     Error,
 }
 

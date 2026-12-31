@@ -317,6 +317,7 @@ fn unknown_types_are_skipped_and_reported_unless_error_is_asked() {
     assert!(
         matches!(read_str(&text, OnUnknown::Error), Err(OklError::UnknownType(t)) if t == "mystery")
     );
+    assert_eq!(OnUnknown::default(), OnUnknown::Error);
 }
 
 #[test]

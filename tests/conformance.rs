@@ -24,10 +24,9 @@ fn name(path: &std::path::Path) -> String {
     path.file_name().unwrap().to_string_lossy().into_owned()
 }
 
-/// The writer does not reproduce these bytes: 03 writes `\-` inside a longer
-/// string (the escape is only for the one-character string), and 04 declares
-/// no events, which the writer replaces with the canonical declarations.
-const NOT_BYTE_IDENTICAL: [&str; 2] = ["03-tsv-escapes.txt", "04-empty-body.txt"];
+/// The writer does not reproduce these bytes: 04 declares no events, which the
+/// writer replaces with the canonical declarations.
+const NOT_BYTE_IDENTICAL: [&str; 1] = ["04-empty-body.txt"];
 
 #[test]
 fn valid_files_are_read() {
@@ -90,9 +89,8 @@ fn invalid_files_are_rejected() {
     }
 }
 
-/// The invalid files carry a `# violation:` comment, which is itself a
-/// malformed header line. Without it they must still fail, and for the
-/// reason the comment states.
+/// Each file breaks one rule, and must fail for that reason
+/// (`spec/conformance/README.md` of OperantKitLog lists them).
 #[test]
 fn invalid_files_are_rejected_for_the_stated_reason() {
     let Some(files) = files("invalid") else {
@@ -101,12 +99,7 @@ fn invalid_files_are_rejected_for_the_stated_reason() {
     for path in files {
         let file = name(&path);
         let text = std::fs::read_to_string(&path).unwrap();
-        let without: String = text
-            .lines()
-            .filter(|l| !l.starts_with("# violation:"))
-            .map(|l| format!("{l}\n"))
-            .collect();
-        let err = read_str(&without, OnUnknown::Error).expect_err(&file);
+        let err = read_str(&text, OnUnknown::Error).expect_err(&file);
         let expected = match file.as_str() {
             "01-missing-required-key.txt" => {
                 matches!(&err, OklError::Header(m) if m.contains("session_start"))
