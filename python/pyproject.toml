@@ -11,7 +11,7 @@ build-backend = "maturin"
 
 [project]
 name = "operantkit-session-recorder"
-version = "0.0.0"
+version = "0.3.0"
 description = "Writes and reads the records of operant sessions as OperantKitLog (OKL v1) text."
 requires-python = ">=3.11"
 readme = "README.md"

@@ -94,12 +94,11 @@ for i, t in enumerate([1.0, 2.0], start=1):
 print([e.timestamp for e in read_log("fr2.txt").events])  # [1.0, 2.0]
 ```
 
-It is not on PyPI: `pip install operantkit-session-recorder` installs the Python implementation, which has the same name. Building it takes Rust 1.85 and Python 3.11 or newer.
-
 ```sh
-git clone https://github.com/OperantKit/session-recorder-rs
-pip install ./session-recorder-rs/python
+pip install "operantkit-session-recorder>=0.3"
 ```
+
+The versions of `operantkit-session-recorder` before 0.3 are the [Python implementation](https://github.com/OperantKit/session-recorder). The wheels are for Python 3.11 or newer on Linux x86_64 and aarch64 (glibc), macOS, and Windows x86_64. Elsewhere pip builds the package, which takes Rust 1.85 or newer.
 
 The docstrings link to the lines of the Rust source. Some situations are handled differently from the Python implementation. [Differences](docs/en/python-parity.md#the-python-package-of-this-repository)
 

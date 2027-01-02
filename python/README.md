@@ -34,6 +34,21 @@ print(log.meta.metadata["dsl"], len(log.events))  # FR 3 5
 
 The reading, writing and splitting are done in Rust, by [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs). The docstrings link to the lines of its source, so "Go to Definition" on a function leads there.
 
-The wheels are for Linux x86_64 and aarch64 (manylinux2014), macOS x86_64 and arm64, and Windows x86_64, for Python 3.11 and newer. On another platform pip builds the source distribution, which needs Rust 1.85 or newer.
+## Platforms
+
+The wheels are for Linux x86_64 and aarch64 (manylinux2014, so glibc), macOS x86_64 and arm64, and Windows x86_64, for Python 3.11 and newer. On another platform, such as Alpine Linux or 32-bit Windows, pip builds the source distribution, which needs Rust 1.85 or newer.
+
+## Coming from a version before 0.3
+
+Those versions are written in Python. The names, the arguments and the format of the files are the same, and they read each other's logs. What a program may notice:
+
+- Integers are limited to 64 bits.
+- A state that does not exist, or a `response` without an `id`, is a `ValueError` instead of a `KeyError`.
+- `OklSink` keeps its file open. If the file is deleted during a session, the lines after that are lost without an error. Before, they went to a second file without a header.
+- `BackgroundOklSink` raises `RuntimeError` in a forked process instead of losing the lines.
+- An `OklSink` cannot be pickled or copied.
+- Names that begin with an underscore, such as `OklSink._write`, are gone, and replacing `pathlib.Path.open` has no effect on the writing.
+
+[All the differences](https://github.com/OperantKit/session-recorder-rs/blob/main/docs/en/python-parity.md#the-python-package-of-this-repository)
 
 MIT License.

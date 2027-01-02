@@ -1,0 +1,59 @@
+# Publish the Python package session_recorder (python/) to PyPI as
+# operantkit-session-recorder. Push a `python-vX.Y.Z` tag whose version is the one
+# in python/pyproject.toml.
+#
+# wheels.yml builds the wheels and the source distribution and runs the tests on
+# each of them. Nothing is uploaded unless all of them pass, and what is uploaded
+# is the files that were tested.
+name: publish
+
+on:
+  push:
+    tags: ["python-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Check that the tag is the version in python/pyproject.toml
+        run: |
+          version="$(python -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")"
+          test "$GITHUB_REF_NAME" = "python-v$version"
+
+  wheels:
+    needs: version
+    uses: ./.github/workflows/wheels.yml
+
+  pypi-publish:
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist/
+
+      - name: Check that there is a wheel for every platform and the source
+        run: |
+          ls dist
+          test "$(find dist -name '*.whl' | wc -l)" -eq 5
+          test "$(find dist -name '*.tar.gz' | wc -l)" -eq 1
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

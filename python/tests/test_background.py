@@ -47,7 +47,7 @@ def _until(condition, timeout: float = 5.0) -> None:
 def _run(program: str, path: Path) -> subprocess.CompletedProcess[str]:
     """Run ``program`` with a sink that has a header."""
     head = f"""
-        import os, sys, threading, time
+        import os, sys, threading, time, warnings
         from pathlib import Path
         from session_recorder import BackgroundOklSink, ResponseEvent
         path = Path({str(path)!r})
@@ -329,6 +329,8 @@ def test_a_forked_process_neither_hangs_nor_writes(tmp_log: Path) -> None:
         """
         sink = begin()
         respond(sink, 50)
+        # Python 3.12 and newer warn of a fork beside another thread.
+        warnings.simplefilter("ignore", DeprecationWarning)
         child = os.fork()
         if child == 0:
             for call in (lambda: respond(sink, 1, first=99), lambda: sink.lines):

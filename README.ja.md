@@ -94,12 +94,11 @@ for i, t in enumerate([1.0, 2.0], start=1):
 print([e.timestamp for e in read_log("fr2.txt").events])  # [1.0, 2.0]
 ```
 
-PyPI にはまだ無い。`pip install operantkit-session-recorder` で入るのは、同じ名前の Python 実装である。作るには Rust 1.85 以上と Python 3.11 以上を要する。
-
 ```sh
-git clone https://github.com/OperantKit/session-recorder-rs
-pip install ./session-recorder-rs/python
+pip install "operantkit-session-recorder>=0.3"
 ```
+
+`operantkit-session-recorder` の 0.3 より前の版は、[Python 実装](https://github.com/OperantKit/session-recorder)である。wheel は、Python 3.11 以上の、Linux x86_64・aarch64 (glibc)、macOS、Windows x86_64 の物がある。ほかの環境では pip がその場で組み立てるので、Rust 1.85 以上を要する。
 
 docstring に、Rust のソースの該当行へのリンクがある。Python 実装と扱いの異なる場面がある。[違う点](docs/ja/python-parity.md#このリポジトリの-python-のパッケージ)
 
