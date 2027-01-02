@@ -67,12 +67,21 @@ cut-off lines.
 | `close` while writing fails | waits for the next attempt, and gives up without one if the time is over before it | tries at once, then at every interval, and a last time when the time is over |
 | What `close` could not write | in `lines`, with everything else | in `unwritten`, from the byte at which the file stops |
 | `close` a second time after such an error | nothing | the same error |
-| The sink is not closed | closed when the program ends, also by `sys.exit` | closed when it is dropped, and what is missing is written to standard error; not closed by `std::process::exit` |
+| The sink is not closed | closed when the program ends, also by `sys.exit` and Ctrl-C | closed when it is dropped, and an error of that is written to standard error; not closed by `std::process::exit`, by Ctrl-C (unless the program handles it), or in a `static`, and the lines still waiting are lost |
+| `close` in a callback | `RuntimeError`; the sink is closing, and `close` from the session gives the answer | the same, with an `OklError::Io` of the kind `Deadlock` |
+| The file is gone when `close` is called and every line was written | nothing | `OklError::Io` |
 | The writing thread ends by an error of its own | the lines pile up, and `close` says nothing | the next record is refused, and `close` says how many lines are missing |
 
-Neither asks the system to put the file on the disk (`fsync`). A line that is
-written outlives the program, but not a power failure, and an error that the
-system finds only after it has taken the bytes is not seen.
+A system can take the bytes of a line and find only later that it cannot store
+them. Python hears of it if closing the file fails, which it does after every
+write: `on_failure` is called, but `close` says nothing. This crate says nothing
+during the session; `close` asks the system once to put the file on the disk
+(`fsync`) and returns the error as `OklError::Io`. Whether that still brings up
+an error from earlier in the session depends on the system. A file system that
+cannot do this, a device and a pipe give no error.
+
+Until `close`, a line that is written outlives the program, but not a power
+failure. Python never asks for the file to be put on the disk.
 
 Reading MED-PC files is not included.
 

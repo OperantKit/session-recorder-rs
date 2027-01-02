@@ -372,6 +372,31 @@ fn a_file_torn_inside_a_character_is_read_up_to_the_last_full_line() {
 }
 
 #[test]
+fn a_record_before_the_header_is_refused() {
+    type Write = fn(&mut MemorySink) -> Result<(), OklError>;
+    let writers: [Write; 6] = [
+        |s| {
+            let change = StateChangeEvent {
+                from_state: SessionState::Idle,
+                to_state: SessionState::Running,
+                timestamp: 0.0,
+            };
+            s.emit(&change.into())
+        },
+        |s| s.write_phase_enter(0.0, "p", &PhaseContext::default()),
+        |s| s.write_phase_exit(1.0, "p"),
+        |s| s.write_phase_exit_ended_by(1.0, "p", "time"),
+        |s| s.write_stimulus_on(0.0, "tone"),
+        |s| s.write_stimulus_off(1.0, "tone"),
+    ];
+    for write in writers {
+        let mut sink = MemorySink::new(Vec::new());
+        assert!(matches!(write(&mut sink), Err(OklError::Header(_))));
+        assert_eq!(sink.into_string(), "");
+    }
+}
+
+#[test]
 fn the_file_sink_writes_each_event_through() {
     let path = temp_path("sink");
     let mut sink = OklSink::new(&path).unwrap();

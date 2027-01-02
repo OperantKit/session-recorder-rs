@@ -3,7 +3,7 @@ use crate::events::{SessionEvent, SessionMeta};
 use crate::format::{canonical_codebook, Codebook, PhaseContext};
 use crate::sink::{open_empty, write_methods, EventSink, OklWriter};
 use std::fmt;
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::mem;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -30,11 +30,13 @@ mod tests;
 ///
 /// Call [`close`](Self::close) at the end: it waits for the last line and is an
 /// error if some could not be written. A sink that is dropped without it closes
-/// itself, also during a panic, and says on standard error what it could not
-/// write. The lines that are still waiting are lost if the process ends without
-/// the sink being dropped: when it is killed or aborts, with
-/// [`std::process::exit`], and when `main` returns while another thread has the
-/// sink.
+/// itself, also during a panic, and says any such error on standard error.
+///
+/// The lines that are still waiting are lost if the process ends without the
+/// sink being dropped: when it is killed (Ctrl-C does that unless the program
+/// handles it) or aborts, with [`std::process::exit`], and when `main` returns
+/// while another thread has the sink. A sink in a `static` is never dropped, nor
+/// is one that only its own callback still has.
 ///
 /// ```no_run
 /// use session_recorder::{BackgroundOklSink, EventSink, ResponseEvent, SessionMeta};
@@ -50,19 +52,37 @@ mod tests;
 /// # }
 /// ```
 pub struct BackgroundOklSink {
-    path: PathBuf,
     shared: Arc<Shared>,
     writer: Option<OklWriter<Queue>>,
+    /// `None` before the header and when `close` has waited for it.
     thread: Option<JoinHandle<()>>,
     /// Taken over from the thread when it has ended.
-    unwritten: Option<Unwritten>,
+    failure: Option<Failure>,
 }
 
 /// Opens the file at its end, for one attempt to write.
-type Open = Box<dyn FnMut() -> io::Result<Box<dyn Write>> + Send>;
+type Open = Box<dyn FnMut() -> io::Result<Box<dyn Target>> + Send>;
+
+/// An open file.
+trait Target: Write {
+    /// Have the system put the file on the disk, and hear of the errors that it
+    /// found only after it had taken the bytes.
+    fn sync(&mut self) -> io::Result<()>;
+}
+
+impl Target for File {
+    fn sync(&mut self) -> io::Result<()> {
+        // A device or a pipe has nothing to put on a disk.
+        if !self.metadata()?.is_file() {
+            return Ok(());
+        }
+        self.sync_all()
+    }
+}
 
 /// What the callers' thread and the writing thread have in common.
 struct Shared {
+    path: PathBuf,
     lines: Mutex<Lines>,
     /// Notified when `lines` changes.
     changed: Condvar,
@@ -79,12 +99,50 @@ struct Lines {
     give_up_at: Option<Instant>,
     /// Whether the thread has ended. Nobody writes `waiting` any more.
     ended: bool,
-    unwritten: Option<Unwritten>,
+    /// Set as the thread ends.
+    failure: Option<Failure>,
+    /// Whether the sink was dropped where nobody can wait for the thread, so
+    /// that the thread has to say itself what it could not do.
+    orphaned: bool,
 }
 
-struct Unwritten {
-    bytes: Vec<u8>,
+/// Why the log is not complete, or not known to be.
+struct Failure {
     error: io::Error,
+    /// What is missing in the file; empty if `error` came after all of it was
+    /// written.
+    unwritten: Vec<u8>,
+}
+
+impl Failure {
+    fn to_error(&self, path: &Path) -> OklError {
+        let error = match self.error.raw_os_error() {
+            Some(code) => io::Error::from_raw_os_error(code),
+            None => io::Error::new(self.error.kind(), self.error.to_string()),
+        };
+        if self.unwritten.is_empty() {
+            return OklError::Io(error);
+        }
+        OklError::Unwritten {
+            path: path.to_path_buf(),
+            lines: self.unwritten.iter().filter(|b| **b == b'\n').count(),
+            error,
+        }
+    }
+
+    /// Say it on standard error, for want of a caller.
+    fn say(&self, path: &Path) {
+        let error = self.to_error(path);
+        // Not `eprintln!`, which panics without a standard error.
+        let _ = match error {
+            OklError::Unwritten { .. } => writeln!(io::stderr(), "session-recorder: {error}"),
+            _ => writeln!(
+                io::stderr(),
+                "session-recorder: {}: {error}",
+                path.display()
+            ),
+        };
+    }
 }
 
 type OnFailure = Box<dyn FnMut(&io::Error) + Send>;
@@ -112,8 +170,8 @@ impl BackgroundOklSink {
             std::fs::create_dir_all(parent)?;
         }
         Ok(BackgroundOklSink {
-            path,
             shared: Arc::new(Shared {
+                path,
                 lines: Mutex::default(),
                 changed: Condvar::new(),
                 settings: Mutex::new(Settings {
@@ -125,15 +183,16 @@ impl BackgroundOklSink {
             }),
             writer: None,
             thread: None,
-            unwritten: None,
+            failure: None,
         })
     }
 
     /// Call `tell` with the error when writing begins to fail; not again until
     /// it has recovered.
     ///
-    /// It runs in the writing thread, which writes nothing until it returns. A
-    /// panic in it is ignored.
+    /// It runs in the writing thread, which writes nothing until it returns; so
+    /// it must not wait for a thread that is in [`close`](Self::close). A panic
+    /// in it is ignored.
     pub fn on_failure(self, tell: impl FnMut(&io::Error) + Send + 'static) -> Self {
         lock(&self.shared.settings).on_failure = Some(Box::new(tell));
         self
@@ -152,9 +211,9 @@ impl BackgroundOklSink {
         self
     }
 
-    /// For how long [`close`](Self::close) goes on trying while writing fails;
-    /// 5 seconds if not set. A write that does not return is waited for without
-    /// a limit.
+    /// For how long [`close`](Self::close) goes on trying while the file cannot
+    /// be written or opened; 5 seconds if not set. A write or a sync that does
+    /// not return is waited for without a limit.
     pub fn give_up_after(self, limit: Duration) -> Self {
         lock(&self.shared.settings).give_up_after = limit;
         self
@@ -162,7 +221,7 @@ impl BackgroundOklSink {
 
     /// Where the log is written.
     pub fn path(&self) -> &Path {
-        &self.path
+        &self.shared.path
     }
 
     /// Write the header. It comes first, only once, and only to a file that
@@ -189,8 +248,8 @@ impl BackgroundOklSink {
         }
         // The file is opened again for every attempt, so that a volume that
         // comes back is found, and always at the same place.
-        let path = std::path::absolute(&self.path)?;
-        open_empty(&self.path)?;
+        let path = std::path::absolute(self.path())?;
+        open_empty(self.path())?;
         self.begin(
             meta,
             codebook,
@@ -211,7 +270,15 @@ impl BackgroundOklSink {
     ) -> Result<(), OklError> {
         let shared = Arc::clone(&self.shared);
         let thread = thread::Builder::new().name("okl-writer".to_string());
-        self.thread = Some(thread.spawn(move || write_lines(&shared, open))?);
+        self.thread = Some(thread.spawn(move || {
+            write_lines(&shared, open);
+            // One of them may have the sink, which would then never be dropped.
+            let callbacks = {
+                let mut settings = lock(&shared.settings);
+                (settings.on_failure.take(), settings.on_recovery.take())
+            };
+            drop(callbacks);
+        })?);
         let mut writer = OklWriter::new(Queue(Arc::clone(&self.shared)));
         writer.write_header_with_codebook(meta, codebook)?;
         self.writer = Some(writer);
@@ -220,36 +287,34 @@ impl BackgroundOklSink {
 
     write_methods!();
 
-    /// Wait until every line is in the file. Nothing is taken afterwards.
+    /// Wait until every line is in the file, and have the system put the file
+    /// on the disk. Nothing is taken afterwards.
     ///
-    /// The error is [`OklError::Unwritten`] if some lines could not be written.
-    /// They are in [`unwritten`](Self::unwritten). Closing again gives the same
-    /// answer.
+    /// The error is [`OklError::Unwritten`] if some lines could not be written;
+    /// they are in [`unwritten`](Self::unwritten). It is [`OklError::Io`] if all
+    /// were written but the file is gone, or the system could not put it on the
+    /// disk. Closing again gives the same answer.
+    ///
+    /// A callback cannot wait for the thread it runs in. There this only begins
+    /// to close and returns an [`OklError::Io`] of the kind
+    /// [`Deadlock`](io::ErrorKind::Deadlock); close again from another thread
+    /// to get the answer.
     pub fn close(&mut self) -> Result<(), OklError> {
-        let give_up_after = lock(&self.shared.settings).give_up_after;
-        {
-            let mut lines = self.shared.lines();
-            if !lines.closing {
-                lines.closing = true;
-                lines.give_up_at = Instant::now().checked_add(give_up_after);
-            }
+        self.shared.begin_to_close();
+        if self.is_in_callback() {
+            return Err(OklError::Io(io::Error::new(
+                io::ErrorKind::Deadlock,
+                "the log is closing, but a callback cannot wait for it",
+            )));
         }
-        self.shared.changed.notify_all();
         if let Some(thread) = self.thread.take() {
-            // If it panicked, `unwritten` says so.
+            // If it panicked, `failure` says so.
             let _ = thread.join();
-            self.unwritten = self.shared.lines().unwritten.take();
+            self.failure = self.shared.lines().failure.take();
         }
-        match &self.unwritten {
+        match &self.failure {
             None => Ok(()),
-            Some(Unwritten { bytes, error }) => Err(OklError::Unwritten {
-                path: self.path.clone(),
-                lines: bytes.iter().filter(|b| **b == b'\n').count(),
-                error: match error.raw_os_error() {
-                    Some(code) => io::Error::from_raw_os_error(code),
-                    None => io::Error::new(error.kind(), error.to_string()),
-                },
-            }),
+            Some(failure) => Err(failure.to_error(self.path())),
         }
     }
 
@@ -258,7 +323,13 @@ impl BackgroundOklSink {
     /// file already: the file and these bytes, one after the other, are the
     /// whole log.
     pub fn unwritten(&self) -> &[u8] {
-        self.unwritten.as_ref().map_or(&[], |u| &u.bytes)
+        self.failure.as_ref().map_or(&[], |f| &f.unwritten)
+    }
+
+    /// Whether this is called in the writing thread.
+    fn is_in_callback(&self) -> bool {
+        let thread = self.thread.as_ref();
+        thread.is_some_and(|t| t.thread().id() == thread::current().id())
     }
 
     fn writer(&mut self) -> Result<&mut OklWriter<Queue>, OklError> {
@@ -276,12 +347,19 @@ impl EventSink for BackgroundOklSink {
 
 impl Drop for BackgroundOklSink {
     fn drop(&mut self) {
-        if self.shared.lines().closing {
-            return; // `close` has said it
+        if self.thread.is_none() {
+            return; // nothing was begun, or `close` has given the answer
         }
-        if let Err(e) = self.close() {
-            // Not `eprintln!`, which panics without a standard error.
-            let _ = writeln!(io::stderr(), "session-recorder: {e}");
+        if self.is_in_callback() {
+            self.shared.begin_to_close();
+            let mut lines = self.shared.lines();
+            lines.orphaned = true;
+            self.failure = lines.failure.take();
+        } else {
+            let _ = self.close();
+        }
+        if let Some(failure) = &self.failure {
+            failure.say(self.path());
         }
     }
 }
@@ -289,7 +367,7 @@ impl Drop for BackgroundOklSink {
 impl fmt::Debug for BackgroundOklSink {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("BackgroundOklSink")
-            .field("path", &self.path)
+            .field("path", &self.path())
             .finish_non_exhaustive()
     }
 }
@@ -337,10 +415,30 @@ impl Shared {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Call a callback; what it panics with is dropped.
-    fn tell(&self, call: impl FnOnce(&mut Settings)) {
+    fn begin_to_close(&self) {
+        let give_up_after = lock(&self.settings).give_up_after;
+        {
+            let mut lines = self.lines();
+            if !lines.closing {
+                lines.closing = true;
+                lines.give_up_at = Instant::now().checked_add(give_up_after);
+            }
+        }
+        self.changed.notify_all();
+    }
+
+    /// Call a callback, if it is set; what it panics with is dropped. It is out
+    /// of its place meanwhile, as it may use the sink, which locks `settings`.
+    fn tell<C>(&self, place: fn(&mut Settings) -> &mut Option<C>, call: impl FnOnce(&mut C)) {
+        let Some(mut callback) = place(&mut lock(&self.settings)).take() else {
+            return;
+        };
+        let _ = catch_unwind(AssertUnwindSafe(|| call(&mut callback)));
         let mut settings = lock(&self.settings);
-        let _ = catch_unwind(AssertUnwindSafe(|| call(&mut settings)));
+        let place = place(&mut settings);
+        if place.is_none() {
+            *place = Some(callback);
+        }
     }
 
     /// Wait for the next attempt: until the interval is over, `close` is called
@@ -384,25 +482,25 @@ fn write_lines(shared: &Shared, mut open: Open) {
         };
         kept.add(new);
         if kept.bytes.is_empty() {
+            kept.error = match open() {
+                Ok(mut file) => file.sync().err().filter(|e| !cannot_be_synced(e)),
+                Err(_) if !last => {
+                    shared.wait_to_retry(closing);
+                    continue;
+                }
+                Err(error) => Some(error),
+            };
             return;
         }
         match kept.write(&mut open) {
             Ok(()) => {
                 if kept.error.take().is_some() {
-                    shared.tell(|settings| {
-                        if let Some(on_recovery) = &mut settings.on_recovery {
-                            on_recovery();
-                        }
-                    });
+                    shared.tell(|s| &mut s.on_recovery, |tell| tell());
                 }
             }
             Err(error) => {
                 if kept.error.is_none() {
-                    shared.tell(|settings| {
-                        if let Some(on_failure) = &mut settings.on_failure {
-                            on_failure(&error);
-                        }
-                    });
+                    shared.tell(|s| &mut s.on_failure, |tell| tell(&error));
                 }
                 kept.error = Some(error);
                 if last {
@@ -414,6 +512,16 @@ fn write_lines(shared: &Shared, mut open: Open) {
     }
 }
 
+/// Whether the error of a sync says that the file system has none, and nothing
+/// about the file.
+fn cannot_be_synced(error: &io::Error) -> bool {
+    use io::ErrorKind::{InvalidInput, Unsupported};
+    // ENOTTY and ENOTSUP, which have no kind there: `sync_all` asks for more on
+    // these systems than every file system can do.
+    let apple = cfg!(target_vendor = "apple") && matches!(error.raw_os_error(), Some(25 | 45));
+    apple || matches!(error.kind(), InvalidInput | Unsupported)
+}
+
 /// The lines that the writing thread has taken. However the thread ends, those
 /// that are not in the file go back to [`Shared`].
 struct Kept<'a> {
@@ -421,7 +529,7 @@ struct Kept<'a> {
     bytes: Vec<u8>,
     /// How many of `bytes` are in the file.
     written: usize,
-    /// Why the last attempt failed.
+    /// Why the last attempt, or the sync after the last line, failed.
     error: Option<io::Error>,
 }
 
@@ -464,16 +572,22 @@ impl Drop for Kept<'_> {
         lines.ended = true;
         let waiting = mem::take(&mut lines.waiting);
         self.add(waiting);
-        if self.bytes.is_empty() {
+        let error = if thread::panicking() {
+            io::Error::other("the thread that writes the log panicked")
+        } else if let Some(error) = self.error.take() {
+            error
+        } else {
             return;
-        }
-        let error = match self.error.take() {
-            Some(error) if !thread::panicking() => error,
-            _ => io::Error::other("the thread that writes the log panicked"),
         };
-        lines.unwritten = Some(Unwritten {
-            bytes: mem::take(&mut self.bytes),
+        let failure = Failure {
             error,
-        });
+            unwritten: mem::take(&mut self.bytes),
+        };
+        if lines.orphaned {
+            drop(lines);
+            failure.say(&self.shared.path);
+        } else {
+            lines.failure = Some(failure);
+        }
     }
 }

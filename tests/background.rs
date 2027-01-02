@@ -203,6 +203,34 @@ fn a_file_that_was_deleted_is_not_begun_again_in_the_middle() {
 }
 
 #[test]
+fn a_file_that_is_gone_when_all_was_written_is_an_error() {
+    let path = temp_path("gone-at-the-end");
+    let mut sink = BackgroundOklSink::new(&path)
+        .unwrap()
+        .give_up_after(Duration::ZERO);
+    sink.write_header(&meta()).unwrap();
+    until(|| holds(&path, &whole("gone-at-the-end", 0)));
+    std::fs::remove_file(&path).unwrap();
+    for _ in 0..2 {
+        let closed = sink.close();
+        assert!(
+            matches!(&closed, Err(OklError::Io(e)) if e.kind() == ErrorKind::NotFound),
+            "{closed:?}"
+        );
+    }
+    assert!(!path.exists());
+}
+
+#[test]
+#[cfg(unix)]
+fn a_device_that_cannot_be_synced_is_no_error() {
+    let mut sink = BackgroundOklSink::new("/dev/null").unwrap();
+    sink.write_header(&meta()).unwrap();
+    sink.emit(&response(1)).unwrap();
+    sink.close().unwrap();
+}
+
+#[test]
 fn closing_a_sink_without_a_header_makes_no_file() {
     let path = temp_path("no-header");
     let mut sink = BackgroundOklSink::new(&path).unwrap();

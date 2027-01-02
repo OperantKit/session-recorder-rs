@@ -61,7 +61,7 @@ fn main() -> Result<(), OklError> {
 
 いずれも `EventSink` を実装する。
 
-`BackgroundOklSink` は、専用のスレッドから書く。書き込みに失敗した行は手元に残し、後で順番どおりに書く。失敗の始まりと回復は、`on_failure` と `on_recovery` で知らせる。終わりに `close` を呼ぶ。`close` は最後の行まで待ち、書けなかった行があればエラーを返す。`close` を呼ばずに破棄すると、自分で閉じ、書けなかった行の数を標準エラー出力に書く。強制終了や `std::process::exit` で終わったときは、まだ書いていない行を失う。
+`BackgroundOklSink` は、専用のスレッドから書く。書き込みに失敗した行は手元に残し、後で順番どおりに書く。失敗の始まりと回復は、`on_failure` と `on_recovery` で知らせる。終わりに `close` を呼ぶ。`close` は最後の行まで待ってから、ファイルをディスクに書き切るよう OS に求め、どちらかに失敗すればエラーを返す。`close` を呼ばずに破棄すると、自分で閉じ、そのエラーを標準エラー出力に書く。強制終了 (Ctrl-C を含む) や `std::process::exit` で終わったときと、破棄されることのない `static` に sink を入れたときは、まだ書いていない行を失う。
 
 装置とのポートが切れていた時間、送れなかった強化子、同期パルスを送った時刻も記録できる。`write_header_with_codebook` に `format::apparatus_codebook()` か `format::sync_pulse_codebook()` を渡す。[列の意味と読み方](https://github.com/OperantKit/session-recorder/blob/main/docs/ja/format.md#拡張-機器とのポート)
 
