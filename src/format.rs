@@ -218,7 +218,7 @@ pub(crate) fn encode_extension<const N: usize>(
 }
 
 /// Set `key`, keeping the position of an earlier entry with the same key.
-fn set_key<V>(entries: &mut Vec<(String, V)>, key: String, value: V) {
+pub(crate) fn set_key<V>(entries: &mut Vec<(String, V)>, key: String, value: V) {
     match entries.iter_mut().find(|(k, _)| *k == key) {
         Some((_, slot)) => *slot = value,
         None => entries.push((key, value)),

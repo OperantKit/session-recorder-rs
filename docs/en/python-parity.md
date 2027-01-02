@@ -14,6 +14,8 @@
 - The records that `iter_records` gives one at a time, and the line at which it
   stops with an error.
 - The stretches that `schedule_sections` and `phase_sections` return.
+- What `medpc::read_medpc` reads from a MED-PC data file, and the bytes that
+  `medpc::medpc_to_okl` writes for it ([names](medpc.md#the-names-of-the-python-package)).
 
 Checked by the tests:
 
@@ -26,13 +28,18 @@ Checked by the tests:
   and the calls that wrote those with the types about the port and the sync
   pulses write the same bytes here;
 - the logs of the Python tests (`tests/fixtures/python_tests/`) give the records
-  and sections that those tests expect.
+  and sections that those tests expect;
+- the made-up MED-PC files in `tests/fixtures/medpc/input/` are read with the same
+  values, or refused at the same place, and give the logs that Python wrote, byte
+  for byte.
 
-Two scripts run the Python package itself. `scripts/check_python_roundtrip.py`
+Three scripts run the Python package itself. `scripts/check_python_roundtrip.py`
 checks the other direction: Python reads what this crate writes.
 `scripts/check_python_reading.py` checks that both give the same records and
 sections for the logs above, the files of OperantKitLog, and logs with broken or
-cut-off lines.
+cut-off lines. `scripts/check_python_medpc.py` checks that both read and convert
+MED-PC files alike: those above, and files with other line ends and characters,
+unusual numbers, several sessions, and ends or lines that are missing.
 
 ## Where it differs
 
@@ -83,7 +90,15 @@ cannot do this, a device and a pipe give no error.
 Until `close`, a line that is written outlives the program, but not a power
 failure. Python never asks for the file to be put on the disk.
 
-Reading MED-PC files is not included.
+### MED-PC files
+
+| Case | Python | This crate |
+|---|---|---|
+| A tick (the number before the code) | any size | 64-bit; a larger one is an error |
+| A time stamp `nan` | its place among the other events depends on how the sorting goes | after all others |
+| A protocol of the caller makes a row that does not fit the codebook | an error when the lines before it are in the file; an earlier log there is gone | an error before anything is written |
+| Digits of other scripts, such as full-width ones, in `split_code` and in `R<n>` in a file name | read as digits | not digits |
+| A name ending in a point (`Subject S4.`) as the source of the subject | depends on the version: `S4.` before Python 3.14, then `S4` | `S4` |
 
 ## Tests
 

@@ -1,0 +1,80 @@
+# OKL v1
+# session_name = "VDRL"
+# clock_type = "MED-PC"
+# session_start = 0.0
+# subject_id = "S2"
+# experiment_name = "demo"
+# protocol_id = "VDRL"
+# wall_clock_start = "2024-01-02T09:05:07"
+# meta:
+#   medpc.protocol = "bernardy-vdrl"
+#   medpc.format = "annotated"
+#   medpc.source_events = 58
+#   medpc.synthesised_lines = 0
+#   medpc.file = "C:\\MED-PC\\DATA\\vdrl.txt"
+#   medpc.box = "2"
+#   medpc.group = "1"
+#   medpc.end_date = "01/02/24"
+#   medpc.end_time = "10:00:00"
+#   medpc.unmapped_codes = ".678:16"
+#   medpc.tick_s = 0.01
+#   medpc.reinforcement_period_s = 3.0
+#   operandum_labels.0 = "nose poke"
+#   medpc.array.A = "60.000 60000.000 8.000 0.000"
+#   medpc.array.L = "1.000 2.500"
+#   medpc.schedule = "VDRL (scale A(2) = 8.000 s)"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   head_entry        : id:int
+#   head_exit         : id:int
+# ---
+0.0	state_change	IDLE	RUNNING
+28.12	response	1	0	-
+28.12	reinforcer_start	1	1.0	0
+31.12	reinforcer_end	1	0
+54.7	response	2	0	-
+55.23	response	3	0	-
+56.03	response	4	0	-
+56.03	reinforcer_start	2	1.0	0
+59.03	reinforcer_end	2	0
+72.28	response	5	0	-
+84.27	response	6	0	-
+94.25	response	7	0	-
+94.25	reinforcer_start	3	1.0	0
+97.25	reinforcer_end	3	0
+97.57	response	8	0	-
+105.96	response	9	0	-
+114.37	response	10	0	-
+114.37	reinforcer_start	4	1.0	0
+117.37	reinforcer_end	4	0
+122.21	response	11	0	-
+123.77	response	12	0	-
+128.84	response	13	0	-
+128.84	reinforcer_start	5	1.0	0
+131.84	reinforcer_end	5	0
+133.35	response	14	0	-
+144.91	response	15	0	-
+192.28	response	16	0	-
+192.28	reinforcer_start	6	1.0	0
+195.28	reinforcer_end	6	0
+219.14	response	17	0	-
+226.22	response	18	0	-
+231.52	response	19	0	-
+231.52	reinforcer_start	7	1.0	0
+234.52	reinforcer_end	7	0
+234.34	response	20	0	-
+234.67	response	21	0	-
+234.93	response	22	0	-
+234.93	reinforcer_start	8	1.0	0
+237.93	reinforcer_end	8	0
+240.56	response	23	0	-
+244.02	response	24	0	-
+249.02	state_change	RUNNING	FINISHED

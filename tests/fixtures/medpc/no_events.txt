@@ -1,0 +1,36 @@
+# OKL v1
+# session_name = "FR2_day1"
+# clock_type = "MED-PC"
+# session_start = 0.0
+# subject_id = "S3.2"
+# experiment_name = "FR2_day1"
+# protocol_id = "FR2_day1"
+# wall_clock_start = "2024-01-02T09:05:07"
+# meta:
+#   medpc.protocol = "mccutcheon-prpr"
+#   medpc.format = "stripped-varid"
+#   medpc.source_events = 0
+#   medpc.synthesised_lines = 2
+#   medpc.box = "3"
+#   medpc.group = "0"
+#   medpc.end_date = "1/2/24"
+#   medpc.end_time = "9:38:27"
+#   medpc.tick_s = 1.0
+#   operandum_labels.0 = "lever"
+#   medpc.var.X = "0"
+#   schedule.spec_dsl = "FR 2"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   head_entry        : id:int
+#   head_exit         : id:int
+# ---
+0.0	state_change	IDLE	RUNNING
+1800.4999999999998	state_change	RUNNING	FINISHED

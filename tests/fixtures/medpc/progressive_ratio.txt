@@ -1,0 +1,81 @@
+# OKL v1
+# session_name = "PR4_day1"
+# clock_type = "MED-PC"
+# session_start = 0.0
+# subject_id = "S3.1"
+# experiment_name = "PR4_day1"
+# protocol_id = "PR4_day1"
+# wall_clock_start = "2024-01-02T09:05:07"
+# meta:
+#   medpc.protocol = "mccutcheon-prpr"
+#   medpc.format = "stripped-varid"
+#   medpc.source_events = 44
+#   medpc.synthesised_lines = 2
+#   medpc.box = "3"
+#   medpc.group = "0"
+#   medpc.end_date = "1/2/24"
+#   medpc.end_time = "9:38:27"
+#   medpc.tick_s = 1.0
+#   operandum_labels.0 = "lever"
+#   medpc.var.X = "2"
+#   medpc.pr.start = "1"
+#   medpc.pr.step = "4"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   head_entry        : id:int
+#   head_exit         : id:int
+# ---
+0.0	state_change	IDLE	RUNNING
+5.385008729584443	response	1	0	-
+5.386008729584443	reinforcer_start	1	1.0	0
+7.562699400248293	response	2	0	-
+17.648249677452203	response	3	0	-
+21.01596640835089	response	4	0	-
+22.392576152067733	response	5	0	-
+32.66219288274767	response	6	0	-
+32.663192882747666	reinforcer_start	2	1.0	0
+82.67195142128655	response	7	0	-
+114.9059960522836	response	8	0	-
+143.88323464996364	response	9	0	-
+148.90196344797926	response	10	0	-
+164.2887101792189	response	11	0	-
+170.76685436055394	response	12	0	-
+174.5577547291654	response	13	0	-
+176.80284572757213	response	14	0	-
+181.62900717911432	response	15	0	-
+181.63000717911433	reinforcer_start	3	1.0	0
+234.10566028637308	response	16	0	-
+269.41814590125296	response	17	0	-
+302.28345386268603	response	18	0	-
+334.5170461804792	response	19	0	-
+338.81647729521154	response	20	0	-
+346.233402332037	response	21	0	-
+365.9556313799834	response	22	0	-
+392.2831413461664	response	23	0	-
+430.8551284484045	response	24	0	-
+473.26885952179174	response	25	0	-
+475.0830765387994	response	26	0	-
+493.7036467524608	response	27	0	-
+515.9802845729733	response	28	0	-
+515.9812845729733	reinforcer_start	4	1.0	0
+530.0828084676801	response	29	0	-
+533.9980015480618	response	30	0	-
+546.831419334644	response	31	0	-
+548.7032690122626	response	32	0	-
+603.2443712987721	response	33	0	-
+643.3658391602603	response	34	0	-
+659.2313283014369	response	35	0	-
+666.3718495435734	response	36	0	-
+714.2812774700412	response	37	0	-
+731.2710667526607	response	38	0	-
+774.0663217226801	response	39	0	-
+811.749618808931	response	40	0	-
+1411.749618808931	state_change	RUNNING	FINISHED

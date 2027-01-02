@@ -1,0 +1,114 @@
+# OKL v1
+# session_name = "Training"
+# clock_type = "MED-PC"
+# session_start = 0.0
+# subject_id = "S1"
+# experiment_name = "demo"
+# protocol_id = "Training"
+# wall_clock_start = "2024-01-02T09:05:07"
+# meta:
+#   medpc.protocol = "bernardy-training"
+#   medpc.format = "annotated"
+#   medpc.source_events = 78
+#   medpc.synthesised_lines = 0
+#   medpc.file = "C:\\MED-PC\\DATA\\training.txt"
+#   medpc.box = "2"
+#   medpc.group = "1"
+#   medpc.end_date = "01/02/24"
+#   medpc.end_time = "10:00:00"
+#   medpc.tick_s = 0.01
+#   operandum_labels.0 = "nose poke"
+#   medpc.array.A = "0.000 60000.000 12.000 3.000 15.000 0.000"
+#   medpc.array.I = "10.000 190.000"
+#   schedule.spec_dsl = "VI 15s"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   head_entry        : id:int
+#   head_exit         : id:int
+# ---
+0.0	state_change	IDLE	RUNNING
+0.22	response	1	0	-
+3.05	response	2	0	-
+3.05	reinforcer_start	1	1.0	0
+5.22	response	3	0	-
+5.67	response	4	0	-
+6.7	response	5	0	-
+6.7	reinforcer_start	2	1.0	0
+7.6	response	6	0	-
+7.6	reinforcer_start	3	1.0	0
+9.19	response	7	0	-
+11.53	response	8	0	-
+11.68	response	9	0	-
+11.73	response	10	0	-
+14.44	response	11	0	-
+15.3	response	12	0	-
+15.3	reinforcer_start	4	1.0	0
+17.46	response	13	0	-
+17.47	response	14	0	-
+18.36	response	15	0	-
+20.28	response	16	0	-
+20.67	response	17	0	-
+25.03	response	18	0	-
+28.51	response	19	0	-
+28.56	response	20	0	-
+28.6	response	21	0	-
+28.6	reinforcer_start	5	1.0	0
+29.77	response	22	0	-
+33.97	response	23	0	-
+34.69	response	24	0	-
+35.06	response	25	0	-
+35.89	response	26	0	-
+35.94	response	27	0	-
+36.32	response	28	0	-
+37.19	response	29	0	-
+38.22	response	30	0	-
+38.62	response	31	0	-
+39.02	response	32	0	-
+39.4	response	33	0	-
+39.4	reinforcer_start	6	1.0	0
+40.33	response	34	0	-
+40.85	response	35	0	-
+40.85	reinforcer_start	7	1.0	0
+40.89	response	36	0	-
+43.62	response	37	0	-
+44.84	response	38	0	-
+46.39	response	39	0	-
+46.7	response	40	0	-
+46.7	reinforcer_start	8	1.0	0
+54.05	response	41	0	-
+54.05	reinforcer_start	9	1.0	0
+57.0	response	42	0	-
+57.0	reinforcer_start	10	1.0	0
+57.2	response	43	0	-
+57.2	reinforcer_start	11	1.0	0
+57.81	response	44	0	-
+59.73	response	45	0	-
+61.6	response	46	0	-
+61.6	reinforcer_start	12	1.0	0
+65.74	response	47	0	-
+66.57	response	48	0	-
+69.23	response	49	0	-
+70.9	response	50	0	-
+70.9	reinforcer_start	13	1.0	0
+71.45	response	51	0	-
+71.45	reinforcer_start	14	1.0	0
+72.78	response	52	0	-
+76.0	response	53	0	-
+76.0	reinforcer_start	15	1.0	0
+78.81	response	54	0	-
+79.87	response	55	0	-
+81.21	response	56	0	-
+81.27	response	57	0	-
+81.69	response	58	0	-
+84.09	response	59	0	-
+84.9	response	60	0	-
+84.9	reinforcer_start	16	1.0	0
+85.9	state_change	RUNNING	FINISHED

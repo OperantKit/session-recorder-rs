@@ -10,7 +10,7 @@
 
 - **バイト単位の一致。** Python 実装が書いた試験用の記録は、読んで書き直すと、バイト単位で一致する。小数の表記も Python の `repr` に従う。
 - **逐次性。** `OklSink` は緩衝しない。書き込みの呼び出しが返った行は、プログラムが止まっても残る。
-- **非上書き。** 中身のあるファイルにはヘッダを書かず、エラーとする。
+- **非上書き。** sink は、中身のあるファイルにはヘッダを書かず、エラーとする。
 - **不完全な行の除去。** 書き込みの途中で切れた最後の行を捨て、それ以前を読む。
 - **仕様への適合。** OperantKitLog の[適合テスト](https://github.com/OperantKit/OperantKitLog/tree/main/spec/conformance)を、受理と拒否の両方について検査する。
 - **安全性。** `unsafe` を含まない (`#![forbid(unsafe_code)]`)。
@@ -71,6 +71,12 @@ fn main() -> Result<(), OklError> {
 | 大きな記録の逐次読み取り | `iter_records` (ファイル)、`Records::new` (`std::io::BufRead` を実装する任意の型) |
 | セッションと馴化の分離 | `schedule_sections`、`phase_sections` |
 
+## MED-PC の変換
+
+MED-PC IV・V のデータファイルを OKL に変換する。変換元の出来事は、行として書かれるか、対応のないコードとして数えられる。黙って失われるものはない。
+
+`medpc::read_medpc` がファイルを読み、`medpc::medpc_to_okl` がその中のセッションを 1 つずつ記録のファイルに書く。書き出し先にファイルがあれば、置き換える。MED-PC のファイルには、コードの意味が書かれていない。変換には、そのファイルを書いたプログラムに対応する記述を要する。組み込みの記述のほか、利用者も定義できる。[変換の手順](docs/ja/medpc.md)
+
 ## 導入
 
 Rust 1.84 以上を要する。ほかの crate には依存しない。
@@ -82,7 +88,7 @@ session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
 
 ## 境界
 
-- MED-PC のファイルを読まない。変換は [Python 実装](https://github.com/OperantKit/session-recorder/blob/main/docs/ja/medpc.md)が担う。
+- MED-PC の保存形式のうち、FORMAT 1 (Annotated) と FORMAT 4 (変数の識別つきの Stripped) を読む。FORMAT 2 と 3 には変数の名前が無く、エラーとする。
 - 整数は 64 ビットに限る。未知の種類の報告など、Python 実装と扱いの異なる場面がある。[違う点](docs/ja/python-parity.md#違う点)
 
 ## 位置

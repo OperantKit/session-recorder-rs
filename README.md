@@ -10,7 +10,7 @@ It writes the events of a session as [OperantKitLog](https://github.com/OperantK
 
 - **Identical bytes.** The test records written by the Python implementation are byte-identical when read and written again. Decimal numbers follow the spelling of Python's `repr`.
 - **Written as it happens.** `OklSink` does not buffer. Once a write call returns, the line remains even if the program stops.
-- **Never overwrites.** A file that already has content gives an error instead of receiving a header.
+- **Never overwrites.** A sink gives an error for a file that already has content, instead of writing a header to it.
 - **Incomplete lines are dropped.** A last line cut off while being written is discarded, and everything before it is read.
 - **Conforms to the specification.** The crate is tested against the [conformance suite](https://github.com/OperantKit/OperantKitLog/tree/main/spec/conformance) of OperantKitLog, for both acceptance and rejection.
 - **Safe.** It contains no `unsafe` code (`#![forbid(unsafe_code)]`).
@@ -71,6 +71,12 @@ When the port to an apparatus was gone, which reinforcers were not sent, and whe
 | A large record piece by piece | `iter_records` (a file), `Records::new` (any type that implements `std::io::BufRead`) |
 | Separating the session from habituation | `schedule_sections`, `phase_sections` |
 
+## Converting MED-PC data
+
+Data files of MED-PC IV and V are converted to OKL. Every source event is either written as a line or counted as an unmapped code. None is lost in silence.
+
+`medpc::read_medpc` reads a file, and `medpc::medpc_to_okl` writes one of its sessions to a log file, replacing one that is already there. A MED-PC file does not say what its codes mean. Conversion needs a description that matches the program that wrote the file. Some are built in, and you can define your own. [Procedure](docs/en/medpc.md)
+
 ## Installation
 
 Rust 1.84 or newer is required. There are no other dependencies.
@@ -82,7 +88,7 @@ session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs" }
 
 ## Scope
 
-- MED-PC files are not read. The [Python implementation](https://github.com/OperantKit/session-recorder/blob/main/docs/en/medpc.md) converts them.
+- Of the disk formats of MED-PC, FORMAT 1 (annotated) and FORMAT 4 (stripped with variable identification) are read. FORMAT 2 and 3 do not name their variables and are refused.
 - Integers are limited to 64 bits. Some situations, such as the report of unknown types, are handled differently from Python. [Differences](docs/en/python-parity.md#where-it-differs)
 
 ## Position

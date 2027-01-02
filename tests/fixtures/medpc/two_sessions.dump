@@ -1,0 +1,28 @@
+session annotated
+  file C:\\MED-PC\\DATA\\demo
+  start_date 1/2/24
+  end_date 1/2/24
+  subject S1
+  experiment x
+  group 
+  box 1
+  start_time 9:00:00
+  end_time 9:10:00
+  msn demo
+  scalar B 3.000
+  array C	1.200	5.200
+  guess -
+session annotated
+  file C:\\MED-PC\\DATA\\demo
+  start_date 1/3/24
+  end_date 1/3/24
+  subject S1
+  experiment x
+  group 
+  box 1
+  start_time 10:00:00
+  end_time 10:10:00
+  msn demo
+  scalar B 0.000
+  array C
+  guess -

@@ -3,7 +3,8 @@
 //!
 //! The same files are written and read by the Python `session-recorder`; the
 //! format itself is specified by OperantKitLog. Running a session is not this
-//! crate's job, and it depends on no session engine.
+//! crate's job, and it depends on no session engine. [`medpc`] turns the data files
+//! of MED-PC into such logs.
 //!
 //! ```
 //! use session_recorder::{
@@ -32,10 +33,19 @@ struct ReadmeDoctests;
 #[doc = include_str!("../README.ja.md")]
 struct ReadmeJaDoctests;
 
+#[cfg(doctest)]
+#[doc = include_str!("../docs/en/medpc.md")]
+struct MedPcDoctests;
+
+#[cfg(doctest)]
+#[doc = include_str!("../docs/ja/medpc.md")]
+struct MedPcJaDoctests;
+
 mod background;
 mod error;
 pub mod events;
 pub mod format;
+pub mod medpc;
 mod reader;
 mod sections;
 mod sink;

@@ -1,0 +1,126 @@
+# OKL v1
+# session_name = "A inhibicion"
+# clock_type = "MED-PC"
+# session_start = 0.0
+# subject_id = "R3"
+# experiment_name = "DEMO BOX 2"
+# protocol_id = "A inhibicion"
+# wall_clock_start = "2024-01-02T09:05:07"
+# meta:
+#   medpc.protocol = "sosa-inh"
+#   medpc.format = "annotated"
+#   medpc.source_events = 83
+#   medpc.synthesised_lines = 7
+#   medpc.file = "C:\\MED-PC\\DATA\\R3_inhibition.txt"
+#   medpc.box = "2"
+#   medpc.end_date = "01/02/24"
+#   medpc.end_time = "10:00:00"
+#   medpc.tick_s = 0.01
+#   medpc.reinforcement_period_s.PCI = 0.02
+#   medpc.reinforcement_period_s.DRL = 4.0
+#   schedule.spec_dsl = "DRL 10s"
+#   operandum_labels.0 = "left lever"
+#   medpc.array.A = "200.000 400.000 600.000 800.000 1000.000 1200.000 1400.000 1600.000 1800.000 2000.000 2200.000 2400.000"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   head_entry        : id:int
+#   head_exit         : id:int
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	phase_enter	PCI	-	-	-	-
+24.74	component_change	ITI	preCS
+25.24	head_entry	1
+25.64	head_exit	1
+29.74	component_change	preCS	A+
+39.74	reinforcer_start	1	1.0	-
+39.74	component_change	A+	ITI
+39.74	head_entry	2
+40.74	reinforcer_start	2	1.0	-
+41.74	head_exit	2
+81.01	component_change	ITI	preCS
+81.51	head_entry	3
+81.91	head_exit	3
+86.01	component_change	preCS	AX-
+96.01	component_change	AX-	ITI
+135.3	component_change	ITI	preCS
+135.8	head_entry	4
+136.2	head_exit	4
+140.3	component_change	preCS	A+
+150.3	reinforcer_start	3	1.0	-
+150.3	component_change	A+	ITI
+150.3	head_entry	5
+151.3	reinforcer_start	4	1.0	-
+152.3	head_exit	5
+172.64	component_change	ITI	preCS
+173.14	head_entry	6
+173.54	head_exit	6
+177.64	component_change	preCS	AX-
+187.64	component_change	AX-	ITI
+219.79	component_change	ITI	preCS
+220.29	head_entry	7
+220.69	head_exit	7
+224.79	component_change	preCS	A+
+234.79	reinforcer_start	5	1.0	-
+234.79	component_change	A+	ITI
+234.79	head_entry	8
+235.79	reinforcer_start	6	1.0	-
+236.79	head_exit	8
+276.52	component_change	ITI	preCS
+277.02	head_entry	9
+277.42	head_exit	9
+281.52	component_change	preCS	AX-
+291.52	component_change	AX-	ITI
+327.93	component_change	ITI	preCS
+328.43	head_entry	10
+328.83	head_exit	10
+332.93	component_change	preCS	A+
+342.93	reinforcer_start	7	1.0	-
+342.93	component_change	A+	ITI
+342.93	head_entry	11
+343.93	reinforcer_start	8	1.0	-
+344.93	head_exit	11
+383.72	component_change	ITI	preCS
+384.22	head_entry	12
+384.62	head_exit	12
+388.72	component_change	preCS	AX-
+398.72	component_change	AX-	ITI
+400.72	phase_exit	PCI	-
+400.72	phase_enter	DRL	-	-	-	-
+400.72	component_change	ITI	DRL
+404.06	response	1	0	-
+418.46	response	2	0	-
+418.46	reinforcer_start	9	1.0	0
+420.72	response	3	0	-
+439.87	response	4	0	-
+451.47	response	5	0	-
+451.47	reinforcer_start	10	1.0	0
+458.78	response	6	0	-
+472.06	response	7	0	-
+478.85	response	8	0	-
+478.85	reinforcer_start	11	1.0	0
+484.77	response	9	0	-
+501.45	response	10	0	-
+513.08	response	11	0	-
+513.08	reinforcer_start	12	1.0	0
+526.15	response	12	0	-
+545.28	response	13	0	-
+558.53	response	14	0	-
+558.53	reinforcer_start	13	1.0	0
+570.28	response	15	0	-
+580.41	response	16	0	-
+595.49	response	17	0	-
+595.49	reinforcer_start	14	1.0	0
+615.12	response	18	0	-
+620.2	response	19	0	-
+626.94	response	20	0	-
+626.94	reinforcer_start	15	1.0	0
+627.04	phase_exit	DRL	-
+627.04	state_change	RUNNING	FINISHED

@@ -15,6 +15,9 @@ pub enum OklError {
     /// A [`SessionLog`](crate::SessionLog) is not as
     /// [`read_log`](crate::read_log) or [`read_str`](crate::read_str) made it.
     Log(String),
+    /// A MED-PC data file, or a value in it, is not as
+    /// [`medpc`](crate::medpc) can read or convert it.
+    MedPc(String),
     /// The file could not be read or written.
     Io(io::Error),
     /// Some lines are not in the file; see
@@ -38,6 +41,7 @@ impl fmt::Display for OklError {
                 write!(f, "unknown event type {t:?} (not declared in the codebook)")
             }
             OklError::Log(m) => write!(f, "the log was not made by read_log or read_str: {m}"),
+            OklError::MedPc(m) => write!(f, "MED-PC data: {m}"),
             OklError::Io(e) => write!(f, "{e}"),
             OklError::Unwritten { path, lines, error } => {
                 let lines = match lines {
