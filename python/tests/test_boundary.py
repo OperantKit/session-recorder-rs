@@ -240,3 +240,32 @@ def test_what_a_protocol_raises_reaches_the_caller(
     with pytest.raises(AssertionError, match="0 primary \\+ 0 unmapped != 2 source"):
         medpc_to_okl(session, out, protocol="mine")
     assert not out.exists()
+
+
+# -- The messages of the Python implementation -------------------------------
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (("# OKL v1", "delay,value"), "expected '# OKL v1' as first line, got 'delay,value'"),
+        (('# clock_type = "m"\n', ""), "OKL v1 header missing required keys: ['clock_type']"),
+        (("id:int", "id:foo"), "malformed codebook field: 'id:foo'"),
+        (("1.0\tresponse\t1", "1.0\tresponse\t-"), "required field 'id' got absent token"),
+        (("\t-\t-\n", "\n"), "event 'response': expected 3 payload cols, got 1"),
+    ],
+)
+def test_message_of_a_log_that_is_refused(
+    tmp_log: Path, change: tuple[str, str], message: str
+) -> None:
+    sink = OklSink(tmp_log)
+    sink.write_header(session_name="s", clock_type="m", session_start=0.0)
+    sink.emit(ResponseEvent(id=1, timestamp=1.0))
+    text = tmp_log.read_text(encoding="utf-8")
+    assert change[0] in text
+    tmp_log.write_text(text.replace(*change, 1), encoding="utf-8", newline="\n")
+
+    with pytest.raises(ValueError) as refused:
+        read_log(tmp_log)
+
+    assert str(refused.value) == message

@@ -12,7 +12,21 @@ pub fn of_value(error: OklError) -> PyErr {
     match error {
         OklError::UnknownType(name) => PyKeyError::new_err(name),
         OklError::Io(e) => of_io(&e, None),
+        OklError::Header(message) => PyValueError::new_err(quoted(&of_header(&message))),
+        OklError::Record(message) => PyValueError::new_err(quoted(&message)),
         other => PyValueError::new_err(quoted(&other.to_string())),
+    }
+}
+
+/// What is wrong with a header, in the words of the Python implementation where
+/// it has the same message: programs show it, or compare it.
+fn of_header(message: &str) -> String {
+    if message.starts_with("expected ") || message.starts_with("malformed codebook field") {
+        message.to_string()
+    } else if message.starts_with("missing required keys") {
+        format!("OKL v1 header {message}")
+    } else {
+        format!("OKL v1 header: {message}")
     }
 }
 
