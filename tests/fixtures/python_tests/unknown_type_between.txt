@@ -1,0 +1,10 @@
+# OKL v1
+# session_name = "demo"
+# clock_type = "X"
+# session_start = 0.0
+# events:
+#   response          : id:int
+# ---
+0.0	response	1
+0.5	nope	x
+1.0	response	2

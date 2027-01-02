@@ -11,6 +11,9 @@ pub enum OklError {
     Record(String),
     /// A body line uses an event type that the codebook does not declare.
     UnknownType(String),
+    /// A [`SessionLog`](crate::SessionLog) is not as
+    /// [`read_log`](crate::read_log) or [`read_str`](crate::read_str) made it.
+    Log(String),
     /// The file could not be read or written.
     Io(io::Error),
 }
@@ -23,6 +26,7 @@ impl fmt::Display for OklError {
             OklError::UnknownType(t) => {
                 write!(f, "unknown event type {t:?} (not declared in the codebook)")
             }
+            OklError::Log(m) => write!(f, "the log was not made by read_log or read_str: {m}"),
             OklError::Io(e) => write!(f, "{e}"),
         }
     }

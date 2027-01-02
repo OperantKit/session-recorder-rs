@@ -60,6 +60,12 @@ fn main() -> Result<(), OklError> {
 
 いずれも `EventSink` を実装する。
 
+| 読み取り | 関数 |
+|---|---|
+| 記録の全体 | `read_log` (ファイル)、`read_str` (文字列) |
+| 大きな記録の逐次読み取り | `iter_records` (ファイル)、`Records::new` (`std::io::BufRead` を実装する任意の型) |
+| セッションと馴化の分離 | `schedule_sections`、`phase_sections` |
+
 ## 導入
 
 Rust 1.84 以上を要する。ほかの crate には依存しない。

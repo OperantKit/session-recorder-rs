@@ -1,0 +1,19 @@
+# OKL v1
+# session_name = "demo"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "FR1"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+# ---
+0.5	response	1	-	-
+1.0	response	2	-	-

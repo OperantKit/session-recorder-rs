@@ -1,0 +1,25 @@
+# OKL v1
+# session_name = "s"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str connection:str
+#   apparatus_reconnected: connection:str host_time:float outage:float
+#   apparatus_resumed : device_time:float device_restarted:bool? lost_lines:int?
+#   reinforcer_undelivered: id:int operandum:int? reason:str
+# ---
+0.0	stimulus_on	light
+1.0	phase_enter	training	-	-	-	-
+1.0	state_change	IDLE	RUNNING
+2.0	stimulus_on	tone
+3.0	response	1	-	-
+4.0	apparatus_disconnected	read	4.0	-	gone	both

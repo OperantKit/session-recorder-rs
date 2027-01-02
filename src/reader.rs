@@ -1,15 +1,16 @@
 use crate::error::OklError;
 use crate::events::{SessionEvent, SessionMeta, Value};
 use crate::format::{
-    self, framed_lines, materialise, parse_event_line, parse_header, Codebook, ParsedRecord,
-    PhaseContext,
+    self, framed_lines, materialise, parse_event_line, parse_header, Codebook, ParsedHeader,
+    ParsedRecord, PhaseContext,
 };
 use std::collections::BTreeSet;
-use std::io;
+use std::fs::File;
+use std::io::{self, BufRead, BufReader};
 use std::path::Path;
 
 /// What to do with a line whose type the file's codebook does not declare.
-/// Nothing is printed; skipped types are listed in
+/// Nothing is printed; [`read_log`] and [`read_str`] list skipped types in
 /// [`SessionLog::unknown_types`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OnUnknown {
@@ -30,7 +31,7 @@ pub enum PhaseKind {
 }
 
 /// The start or end of a phase.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct PhaseMarker {
     /// Start or end.
     pub kind: PhaseKind,
@@ -43,6 +44,19 @@ pub struct PhaseMarker {
     /// What ended the phase; `None` for its start and where the log does not
     /// say.
     pub ended_by: Option<String>,
+    /// Number of [`SessionLog::raw_records`] before the marker in the file. Set
+    /// by [`read_log`] and [`read_str`]; not part of equality.
+    pub position: Option<usize>,
+}
+
+impl PartialEq for PhaseMarker {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind
+            && self.timestamp == other.timestamp
+            && self.label == other.label
+            && self.context == other.context
+            && self.ended_by == other.ended_by
+    }
 }
 
 /// Everything read from a log.
@@ -116,22 +130,22 @@ pub fn read_str(text: &str, on_unknown: OnUnknown) -> Result<SessionLog, OklErro
             }
             other => other?,
         };
+        let position = log.raw_records.len();
         match record.type_name.as_str() {
-            format::PHASE_ENTER => log
-                .phase_markers
-                .push(phase_marker(PhaseKind::Enter, &record)?),
-            format::PHASE_EXIT => log
-                .phase_markers
-                .push(phase_marker(PhaseKind::Exit, &record)?),
-            format::RESPONSE
-            | format::REINFORCER_START
-            | format::REINFORCER_END
-            | format::STATE_CHANGE
-            | format::COMPONENT_CHANGE => {
-                log.events.push(materialise(&record)?);
+            format::PHASE_ENTER => {
+                let marker = phase_marker(PhaseKind::Enter, &record, position)?;
+                log.phase_markers.push(marker);
+            }
+            format::PHASE_EXIT => {
+                let marker = phase_marker(PhaseKind::Exit, &record, position)?;
+                log.phase_markers.push(marker);
+            }
+            type_name => {
+                if has_session_event(type_name) {
+                    log.events.push(materialise(&record)?);
+                }
                 log.raw_records.push(record);
             }
-            _ => log.raw_records.push(record),
         }
     }
     log.codebook = header.codebook;
@@ -139,7 +153,23 @@ pub fn read_str(text: &str, on_unknown: OnUnknown) -> Result<SessionLog, OklErro
     Ok(log)
 }
 
-fn phase_marker(kind: PhaseKind, record: &ParsedRecord) -> Result<PhaseMarker, OklError> {
+/// Whether records of this type appear in [`SessionLog::events`].
+pub(crate) fn has_session_event(type_name: &str) -> bool {
+    matches!(
+        type_name,
+        format::RESPONSE
+            | format::REINFORCER_START
+            | format::REINFORCER_END
+            | format::STATE_CHANGE
+            | format::COMPONENT_CHANGE
+    )
+}
+
+fn phase_marker(
+    kind: PhaseKind,
+    record: &ParsedRecord,
+    position: usize,
+) -> Result<PhaseMarker, OklError> {
     let text = |name: &str| match record.get(name) {
         Some(Value::Str(s)) => Some(s.clone()),
         _ => None,
@@ -169,5 +199,129 @@ fn phase_marker(kind: PhaseKind, record: &ParsedRecord) -> Result<PhaseMarker, O
         label,
         context,
         ended_by,
+        position: Some(position),
     })
+}
+
+/// Read a log from a file one record at a time, without holding the whole file
+/// in memory.
+///
+/// A file that is missing or whose header is broken is an error here; a broken
+/// line is an error when it is reached. An empty or blank file has no records.
+///
+/// ```no_run
+/// use session_recorder::{iter_records, OnUnknown};
+///
+/// # fn main() -> Result<(), session_recorder::OklError> {
+/// for record in iter_records("session.txt", OnUnknown::Error)? {
+///     let record = record?;
+///     println!("{} {}", record.timestamp, record.type_name);
+/// }
+/// # Ok(())
+/// # }
+/// ```
+pub fn iter_records(
+    path: impl AsRef<Path>,
+    on_unknown: OnUnknown,
+) -> Result<Records<BufReader<File>>, OklError> {
+    Records::new(BufReader::new(File::open(path)?), on_unknown)
+}
+
+/// The records of a log in file order, phase markers included, each read when
+/// it is asked for. Nothing follows an error.
+///
+/// A last line that has no line end is the trace of an interrupted write and is
+/// dropped.
+#[derive(Debug)]
+pub struct Records<R> {
+    reader: R,
+    codebook: Codebook,
+    on_unknown: OnUnknown,
+    done: bool,
+}
+
+impl<R: BufRead> Records<R> {
+    /// Read the header; the records are then read by iterating.
+    pub fn new(mut reader: R, on_unknown: OnUnknown) -> Result<Self, OklError> {
+        let header = read_header(&mut reader)?;
+        Ok(Records {
+            reader,
+            done: header.is_none(),
+            codebook: header.map(|h| h.codebook).unwrap_or_default(),
+            on_unknown,
+        })
+    }
+
+    fn read_record(&mut self) -> Result<Option<ParsedRecord>, OklError> {
+        while let Some(line) = read_line(&mut self.reader)? {
+            if line.trim().is_empty() {
+                continue;
+            }
+            match parse_event_line(&line, &self.codebook) {
+                Err(OklError::UnknownType(_)) if self.on_unknown == OnUnknown::Skip => {}
+                record => return record.map(Some),
+            }
+        }
+        Ok(None)
+    }
+}
+
+impl<R: BufRead> Iterator for Records<R> {
+    type Item = Result<ParsedRecord, OklError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.done {
+            return None;
+        }
+        let record = self.read_record().transpose();
+        self.done = !matches!(record, Some(Ok(_)));
+        record
+    }
+}
+
+/// The next complete line without its line end, as [`framed_lines`] gives it.
+fn read_line(reader: &mut impl BufRead) -> Result<Option<String>, OklError> {
+    let mut line = Vec::new();
+    reader.read_until(b'\n', &mut line)?;
+    if line.pop() != Some(b'\n') {
+        return Ok(None);
+    }
+    let mut line = String::from_utf8(line)
+        .map_err(|e| OklError::Io(io::Error::new(io::ErrorKind::InvalidData, e)))?;
+    line.truncate(line.trim_end_matches('\r').len());
+    Ok(Some(line))
+}
+
+/// Read up to the end of the header; `None` for a log without any.
+fn read_header(reader: &mut impl BufRead) -> Result<Option<ParsedHeader>, OklError> {
+    let Some(first) = read_line(reader)? else {
+        return Ok(None);
+    };
+    if first.trim().is_empty() && rest_is_blank(reader)? {
+        return Ok(None);
+    }
+    let mut lines = vec![first];
+    if lines[0] == format::MAGIC {
+        while let Some(line) = read_line(reader)? {
+            // A line that cannot be in a header is left to `parse_header`.
+            let last = line == format::HEADER_TERMINATOR || !line.starts_with('#');
+            lines.push(line);
+            if last {
+                break;
+            }
+        }
+    }
+    parse_header(&lines).map(|(header, _)| Some(header))
+}
+
+/// Whether only blanks follow. Stops at the first line that has anything else.
+fn rest_is_blank(reader: &mut impl BufRead) -> Result<bool, OklError> {
+    let mut line = Vec::new();
+    while reader.read_until(b'\n', &mut line)? > 0 {
+        if !String::from_utf8_lossy(&line).trim().is_empty() {
+            return Ok(false);
+        }
+        line.clear();
+    }
+    Ok(true)
 }

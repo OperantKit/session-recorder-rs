@@ -36,6 +36,7 @@ mod error;
 pub mod events;
 pub mod format;
 mod reader;
+mod sections;
 mod sink;
 
 pub use error::OklError;
@@ -44,5 +45,8 @@ pub use events::{
     SessionEvent, SessionMeta, SessionState, StateChangeEvent, Value,
 };
 pub use format::{encode_event, materialise, PhaseContext};
-pub use reader::{read_log, read_str, OnUnknown, PhaseKind, PhaseMarker, SessionLog};
+pub use reader::{
+    iter_records, read_log, read_str, OnUnknown, PhaseKind, PhaseMarker, Records, SessionLog,
+};
+pub use sections::{phase_sections, schedule_sections, PhaseSection, ScheduleSection};
 pub use sink::{EventSink, MemorySink, OklSink, OklWriter};

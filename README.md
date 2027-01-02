@@ -60,6 +60,12 @@ The body of `demo.txt` is as follows. From the left: the time in seconds, the ty
 
 All of them implement `EventSink`.
 
+| Reading | Function |
+|---|---|
+| A whole record | `read_log` (a file), `read_str` (text) |
+| A large record piece by piece | `iter_records` (a file), `Records::new` (any type that implements `std::io::BufRead`) |
+| Separating the session from habituation | `schedule_sections`, `phase_sections` |
+
 ## Installation
 
 Rust 1.84 or newer is required. There are no other dependencies.

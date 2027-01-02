@@ -7,7 +7,10 @@ mod common;
 
 use common::{conformance_root, parse_all, txt_files, write_all};
 use session_recorder::format::canonical_codebook;
-use session_recorder::{read_str, OklError, OnUnknown, PhaseKind};
+use session_recorder::{
+    iter_records, phase_sections, read_str, schedule_sections, OklError, OnUnknown, PhaseKind,
+    SessionEvent,
+};
 use std::path::PathBuf;
 
 fn files(kind: &str) -> Option<Vec<PathBuf>> {
@@ -89,8 +92,28 @@ fn invalid_files_are_rejected() {
     }
 }
 
-/// Each file breaks one rule, and must fail for that reason
+/// Whether `err` states the rule that the file breaks
 /// (`spec/conformance/README.md` of OperantKitLog lists them).
+fn is_the_stated_reason(file: &str, err: &OklError) -> bool {
+    match file {
+        "01-missing-required-key.txt" => {
+            matches!(err, OklError::Header(m) if m.contains("session_start"))
+        }
+        "02-wrong-magic.txt" => matches!(err, OklError::Header(m) if m.contains("# OKL v1")),
+        "03-column-count-mismatch.txt" => {
+            matches!(err, OklError::Record(m) if m.contains("expected 2 payload cols, got 3"))
+        }
+        "04-required-field-absent.txt" => {
+            matches!(err, OklError::Record(m) if m.contains("required field \"id\""))
+        }
+        "05-unknown-event-type.txt" => {
+            matches!(err, OklError::UnknownType(t) if t == "mystery")
+        }
+        other => panic!("add the expected reason for {other}"),
+    }
+}
+
+/// Each file breaks one rule, and must fail for that reason.
 #[test]
 fn invalid_files_are_rejected_for_the_stated_reason() {
     let Some(files) = files("invalid") else {
@@ -100,24 +123,85 @@ fn invalid_files_are_rejected_for_the_stated_reason() {
         let file = name(&path);
         let text = std::fs::read_to_string(&path).unwrap();
         let err = read_str(&text, OnUnknown::Error).expect_err(&file);
-        let expected = match file.as_str() {
-            "01-missing-required-key.txt" => {
-                matches!(&err, OklError::Header(m) if m.contains("session_start"))
-            }
-            "02-wrong-magic.txt" => matches!(&err, OklError::Header(m) if m.contains("# OKL v1")),
-            "03-column-count-mismatch.txt" => {
-                matches!(&err, OklError::Record(m) if m.contains("expected 2 payload cols, got 3"))
-            }
-            "04-required-field-absent.txt" => {
-                matches!(&err, OklError::Record(m) if m.contains("required field \"id\""))
-            }
-            "05-unknown-event-type.txt" => {
-                matches!(&err, OklError::UnknownType(t) if t == "mystery")
-            }
-            other => panic!("add the expected reason for {other}"),
-        };
-        assert!(expected, "{file}: {err}");
+        assert!(is_the_stated_reason(&file, &err), "{file}: {err}");
     }
+}
+
+#[test]
+fn valid_files_give_every_record_one_at_a_time() {
+    let Some(files) = files("valid") else { return };
+    for path in files {
+        let file = name(&path);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let records: Vec<_> = iter_records(&path, OnUnknown::Error)
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(records, parse_all(&text).unwrap().records, "{file}");
+    }
+}
+
+/// A broken header is an error at once, a broken line when it is reached.
+#[test]
+fn invalid_files_fail_where_they_break_when_read_one_record_at_a_time() {
+    let Some(files) = files("invalid") else {
+        return;
+    };
+    for path in files {
+        let file = name(&path);
+        let err = match iter_records(&path, OnUnknown::Error) {
+            Err(err) => {
+                assert!(matches!(err, OklError::Header(_)), "{file}: {err}");
+                err
+            }
+            Ok(mut records) => records.next().unwrap().expect_err(&file),
+        };
+        assert!(is_the_stated_reason(&file, &err), "{file}: {err}");
+    }
+}
+
+#[test]
+fn phases_without_a_schedule_are_told_from_the_schedule_section() {
+    let Some(files) = files("valid") else { return };
+    let Some(path) = files
+        .into_iter()
+        .find(|p| name(p) == "08-phase-ended-by.txt")
+    else {
+        eprintln!("SKIP: 08-phase-ended-by.txt is not in the OperantKitLog checkout");
+        return;
+    };
+    let text = std::fs::read_to_string(path).unwrap();
+    let log = read_str(&text, OnUnknown::Error).unwrap();
+    let ids = |events: &[SessionEvent]| -> Vec<i64> {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                SessionEvent::Response(r) => Some(r.id),
+                _ => None,
+            })
+            .collect()
+    };
+    let schedule: Vec<_> = schedule_sections(&log)
+        .unwrap()
+        .iter()
+        .map(|s| (s.start_time, s.end_time, ids(s.events)))
+        .collect();
+    assert_eq!(schedule, [(Some(70.0), Some(80.5), vec![3, 4, 5, 6])]);
+    let phases: Vec<_> = phase_sections(&log)
+        .unwrap()
+        .iter()
+        .map(|p| (p.label, p.has_schedule, ids(p.events)))
+        .collect();
+    assert_eq!(
+        phases,
+        [
+            ("habituation", Some(false), vec![0]),
+            ("lever_exposure", Some(false), vec![1, 2]),
+            ("training", Some(true), vec![3, 4, 5, 6]),
+            ("post_session", Some(false), vec![7]),
+            ("removal", Some(false), vec![]),
+        ]
+    );
 }
 
 fn ended_by(file: &str) -> Option<Vec<(String, Option<String>)>> {
