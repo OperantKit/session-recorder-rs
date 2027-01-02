@@ -193,6 +193,10 @@ impl BackgroundOklSink {
     /// It runs in the writing thread, which writes nothing until it returns; so
     /// it must not wait for a thread that is in [`close`](Self::close). A panic
     /// in it is ignored.
+    ///
+    /// Nobody waits for the last lines of a sink that is dropped in a callback:
+    /// they are lost if the program ends before they are written. Close it from
+    /// the session instead.
     pub fn on_failure(self, tell: impl FnMut(&io::Error) + Send + 'static) -> Self {
         lock(&self.shared.settings).on_failure = Some(Box::new(tell));
         self
@@ -294,6 +298,9 @@ impl BackgroundOklSink {
     /// they are in [`unwritten`](Self::unwritten). It is [`OklError::Io`] if all
     /// were written but the file is gone, or the system could not put it on the
     /// disk. Closing again gives the same answer.
+    ///
+    /// Do not rename or move the file before this returns: it is looked for until
+    /// [`give_up_after`](Self::give_up_after) is over, and then counts as gone.
     ///
     /// A callback cannot wait for the thread it runs in. There this only begins
     /// to close and returns an [`OklError::Io`] of the kind
@@ -576,8 +583,11 @@ impl Drop for Kept<'_> {
             io::Error::other("the thread that writes the log panicked")
         } else if let Some(error) = self.error.take() {
             error
-        } else {
+        } else if self.bytes.is_empty() {
             return;
+        } else {
+            // No path leads here; if one did, the lines must not go unnoticed.
+            io::Error::other("the thread that writes the log ended too early")
         };
         let failure = Failure {
             error,

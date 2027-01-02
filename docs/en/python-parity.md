@@ -69,7 +69,7 @@ cut-off lines.
 | `close` a second time after such an error | nothing | the same error |
 | The sink is not closed | closed when the program ends, also by `sys.exit` and Ctrl-C | closed when it is dropped, and an error of that is written to standard error; not closed by `std::process::exit`, by Ctrl-C (unless the program handles it), or in a `static`, and the lines still waiting are lost |
 | `close` in a callback | `RuntimeError`; the sink is closing, and `close` from the session gives the answer | the same, with an `OklError::Io` of the kind `Deadlock` |
-| The file is gone when `close` is called and every line was written | nothing | `OklError::Io` |
+| The file is gone (or was renamed) when `close` is called and every line was written | nothing | `OklError::Io`, after looking for it until `give_up_after` is over |
 | The writing thread ends by an error of its own | the lines pile up, and `close` says nothing | the next record is refused, and `close` says how many lines are missing |
 
 A system can take the bytes of a line and find only later that it cannot store
