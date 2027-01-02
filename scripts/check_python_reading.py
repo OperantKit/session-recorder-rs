@@ -1,6 +1,6 @@
 """Check that this crate reads records and sections as the Python session-recorder does.
 
-Needs `cargo` and a Python with session-recorder installed:
+Needs `cargo` and the Python implementation, `operantkit-session-recorder<0.3`:
 
     python scripts/check_python_reading.py [LOG ...]
 
@@ -14,6 +14,7 @@ docs/en/python-parity.md lists where the two differ on purpose; no log here has
 such a line.
 """
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -22,6 +23,9 @@ from pathlib import Path
 
 from session_recorder import iter_records, phase_sections, read_log, schedule_sections
 from session_recorder.format import encode_event, encode_str
+
+if importlib.util.find_spec("session_recorder._core"):
+    sys.exit("install operantkit-session-recorder<0.3: later versions are this crate")
 
 root = Path(__file__).resolve().parent.parent
 

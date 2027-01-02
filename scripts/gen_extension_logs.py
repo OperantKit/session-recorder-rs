@@ -1,6 +1,6 @@
 """Write the logs in tests/fixtures/okl/ that have extension types.
 
-Needs a Python with session-recorder installed. The values are written out
+Needs `operantkit-session-recorder<0.3`. The values are written out
 below, so the output does not change between runs:
 
     python scripts/gen_extension_logs.py

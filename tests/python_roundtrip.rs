@@ -6,15 +6,20 @@ mod common;
 use common::{fixture, parse_all, write_through_sink};
 use session_recorder::{read_log, OnUnknown, SessionEvent};
 
-const FILES: [&str; 3] = ["fr3", "conc", "phases"];
-
 #[test]
 fn rewriting_a_python_log_gives_the_same_bytes() {
-    for name in FILES {
-        let text = std::fs::read_to_string(fixture(&format!("okl/{name}.txt"))).unwrap();
+    let mut logs = 0;
+    for entry in std::fs::read_dir(fixture("okl")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "txt") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
         let written = write_through_sink(&parse_all(&text).unwrap()).unwrap();
-        assert_eq!(written, text, "{name}");
+        assert_eq!(written, text, "{}", path.display());
+        logs += 1;
     }
+    assert_eq!(logs, 9);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 """Write tests/fixtures/medpc/: made-up MED-PC files and what Python makes of them.
 
-Needs a Python with session-recorder installed. The times are drawn with fixed
+Needs `operantkit-session-recorder<0.3`. The times are drawn with fixed
 seeds, so the output does not change between runs:
 
     python scripts/gen_medpc_logs.py

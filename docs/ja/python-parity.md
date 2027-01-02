@@ -30,9 +30,8 @@
 - 作り物の MED-PC のファイル (`tests/fixtures/medpc/input/`) からは、Python と同じ値を
   読むか、同じ所で誤りになる。変換した記録は、Python が書いた物とバイト単位で一致する。
 
-Python のパッケージを実際に動かして確かめるスクリプトが 3 つある。
-`scripts/check_python_roundtrip.py` は逆の向き (この crate が書いた物を Python が読む) を
-確かめる。`scripts/check_python_reading.py` は、上の記録、OperantKitLog のファイル、
+Python の実装 (`operantkit-session-recorder` の 0.3 より前の版) を実際に動かして確かめる
+スクリプトが 2 つある。`scripts/check_python_reading.py` は、上の記録、OperantKitLog のファイル、
 壊れた行や途中で切れた行のある記録について、両方が同じ記録と区間を返すことを確かめる。
 `scripts/check_python_medpc.py` は、両方が MED-PC のファイルを同じように読み、変換することを
 確かめる。対象は、上のファイルと、行の区切りや文字の違う物、変わった書き方の数のある物、

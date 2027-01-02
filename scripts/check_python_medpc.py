@@ -1,6 +1,6 @@
 """Check that this crate reads and converts MED-PC files as the Python session-recorder does.
 
-Needs `cargo` and a Python with session-recorder installed:
+Needs `cargo` and the Python implementation, `operantkit-session-recorder<0.3`:
 
     python scripts/check_python_medpc.py [FILE ...]
 
@@ -14,6 +14,7 @@ docs/en/python-parity.md lists where the two differ on purpose; no file here has
 such a value.
 """
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -22,6 +23,9 @@ from pathlib import Path
 
 from session_recorder.format import encode_str
 from session_recorder.medpc import PROTOCOLS, guess_protocol, medpc_to_okl, read_medpc
+
+if importlib.util.find_spec("session_recorder._core"):
+    sys.exit("install operantkit-session-recorder<0.3: later versions are this crate")
 
 root = Path(__file__).resolve().parent.parent
 

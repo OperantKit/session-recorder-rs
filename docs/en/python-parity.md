@@ -35,13 +35,13 @@ Checked by the tests:
   values, or refused at the same place, and give the logs that Python wrote, byte
   for byte.
 
-Three scripts run the Python package itself. `scripts/check_python_roundtrip.py`
-checks the other direction: Python reads what this crate writes.
-`scripts/check_python_reading.py` checks that both give the same records and
-sections for the logs above, the files of OperantKitLog, and logs with broken or
-cut-off lines. `scripts/check_python_medpc.py` checks that both read and convert
-MED-PC files alike: those above, and files with other line ends and characters,
-unusual numbers, several sessions, and ends or lines that are missing.
+Two scripts run the Python implementation itself, which is
+`operantkit-session-recorder` before 0.3. `scripts/check_python_reading.py`
+checks that both give the same records and sections for the logs above, the
+files of OperantKitLog, and logs with broken or cut-off lines.
+`scripts/check_python_medpc.py` checks that both read and convert MED-PC files
+alike: those above, and files with other line ends and characters, unusual
+numbers, several sessions, and ends or lines that are missing.
 
 ## Where it differs
 
