@@ -11,7 +11,7 @@ use std::path::Path;
 
 /// What to do with a line whose type the file's codebook does not declare.
 /// Nothing is printed; [`read_log`] and [`read_str`] list skipped types in
-/// [`SessionLog::unknown_types`].
+/// [`SessionLog::unknown_types`], and [`Records`] in [`Records::unknown_types`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OnUnknown {
     /// Skip the line.
@@ -236,6 +236,8 @@ pub fn iter_records(
 pub struct Records<R> {
     reader: R,
     codebook: Codebook,
+    unknown_keys: Vec<String>,
+    unknown_types: BTreeSet<String>,
     on_unknown: OnUnknown,
     done: bool,
 }
@@ -244,12 +246,29 @@ impl<R: BufRead> Records<R> {
     /// Read the header; the records are then read by iterating.
     pub fn new(mut reader: R, on_unknown: OnUnknown) -> Result<Self, OklError> {
         let header = read_header(&mut reader)?;
+        let done = header.is_none();
+        let (codebook, unknown_keys) = header
+            .map(|h| (h.codebook, h.unknown_keys))
+            .unwrap_or_default();
         Ok(Records {
             reader,
-            done: header.is_none(),
-            codebook: header.map(|h| h.codebook).unwrap_or_default(),
+            codebook,
+            unknown_keys,
+            unknown_types: BTreeSet::new(),
             on_unknown,
+            done,
         })
+    }
+
+    /// Top-level header keys the format does not define; see
+    /// [`SessionLog::unknown_keys`].
+    pub fn unknown_keys(&self) -> &[String] {
+        &self.unknown_keys
+    }
+
+    /// The types of the lines skipped so far.
+    pub fn unknown_types(&self) -> &BTreeSet<String> {
+        &self.unknown_types
     }
 
     fn read_record(&mut self) -> Result<Option<ParsedRecord>, OklError> {
@@ -258,7 +277,9 @@ impl<R: BufRead> Records<R> {
                 continue;
             }
             match parse_event_line(&line, &self.codebook) {
-                Err(OklError::UnknownType(_)) if self.on_unknown == OnUnknown::Skip => {}
+                Err(OklError::UnknownType(name)) if self.on_unknown == OnUnknown::Skip => {
+                    self.unknown_types.insert(name);
+                }
                 record => return record.map(Some),
             }
         }

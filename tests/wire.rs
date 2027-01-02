@@ -457,3 +457,12 @@ fn an_empty_codebook_is_written_as_the_canonical_one() {
         .unwrap()
         .contains("#   stimulus_on       : stimulus:str\n"));
 }
+
+#[test]
+fn the_wrapped_writer_can_be_looked_at_between_records() {
+    let mut sink = MemorySink::new(Vec::new());
+    assert!(sink.get_ref().is_empty());
+    sink.write_header(&SessionMeta::new("s", "c", 0.0)).unwrap();
+    sink.write_stimulus_on(1.0, "tone").unwrap();
+    assert!(sink.get_ref().ends_with(b"\n1.0\tstimulus_on\ttone\n"));
+}

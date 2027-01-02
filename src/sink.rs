@@ -240,6 +240,11 @@ impl<W: Write> OklWriter<W> {
         self.extension(timestamp, format::SYNC_PULSE, values)
     }
 
+    /// The wrapped writer.
+    pub fn get_ref(&self) -> &W {
+        &self.out
+    }
+
     /// Give the wrapped writer back.
     pub fn into_inner(self) -> W {
         self.out

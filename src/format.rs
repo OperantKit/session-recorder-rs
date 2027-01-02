@@ -991,7 +991,7 @@ fn decode_value(token: &str, field: &Field) -> Result<Option<Value>, OklError> {
             Ok(None)
         } else {
             Err(OklError::Record(format!(
-                "required field {:?} got the absent token",
+                "required field {:?} got absent token",
                 field.name
             )))
         };

@@ -274,6 +274,22 @@ fn phase_lines_are_records_too() {
 }
 
 #[test]
+fn what_was_skipped_is_known_once_it_is_passed() {
+    let text = HEAD.replace("# events:", "# sesion = \"x\"\n# events:")
+        + "0.0\tresponse\t1\n0.5\tnope\n0.6\tnope\n1.0\tresponse\t2\n";
+    let mut records = Records::new(text.as_bytes(), OnUnknown::Skip).unwrap();
+    assert_eq!(records.unknown_keys(), ["sesion"]);
+    records.next().unwrap().unwrap();
+    assert!(records.unknown_types().is_empty());
+    records.next().unwrap().unwrap();
+    assert!(records.unknown_types().iter().eq(["nope"]));
+    assert!(records.next().is_none());
+
+    let blank = Records::new(&b"\n"[..], OnUnknown::Skip).unwrap();
+    assert!(blank.unknown_keys().is_empty());
+}
+
+#[test]
 fn apart_from_phase_lines_the_records_are_those_of_the_whole_log() {
     for path in txt_files(&fixture("python_tests")) {
         let log = read_log(&path, OnUnknown::Skip).unwrap();
