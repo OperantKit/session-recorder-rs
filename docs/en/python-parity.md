@@ -117,6 +117,7 @@ These are left:
 | Digits of other scripts | read as digits | a `ValueError` |
 | `session_start=0`, an `int` | written as `0` | written as `0.0`, as for a `float` |
 | A state that does not exist, or a `response` without an `id` | `KeyError` | `ValueError` |
+| The text of an error about a value or a header line | such as `could not convert string to float` | some say more, such as the name of the column |
 | A last line cut inside a character | `UnicodeDecodeError` | dropped like any incomplete last line |
 | U+2028 and other Unicode line ends in a text | end the line, so that the log is refused | part of the text |
 | `iter_records` and bytes that are not UTF-8 | an error before the first record | the records before them are returned first |
