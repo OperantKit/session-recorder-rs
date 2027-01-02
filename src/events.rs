@@ -204,3 +204,60 @@ impl SessionMeta {
         }
     }
 }
+
+/// Which software and which seeds made a log, as stated in the `meta:` section
+/// under the names of OperantKitLog `spec/header.md` 5.1.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Provenance {
+    /// Package name and version, one pair per package.
+    pub versions: Vec<(String, String)>,
+    /// Seed of the draws made outside the schedule.
+    pub seed: Option<i64>,
+    /// Seed of the schedule values for which the schedule's text gives none.
+    pub schedule_seed: Option<i64>,
+}
+
+const VERSION_PREFIX: &str = "version.";
+const SEED: &str = "seed";
+const SCHEDULE_SEED: &str = "schedule_seed";
+
+impl Provenance {
+    /// The entries for [`SessionMeta::metadata`]: the seeds, then the versions
+    /// in the order of their names. An absent fact gives no entry.
+    pub fn to_metadata(&self) -> Vec<(String, Value)> {
+        let mut entries = Vec::new();
+        for (key, seed) in [(SEED, self.seed), (SCHEDULE_SEED, self.schedule_seed)] {
+            if let Some(seed) = seed {
+                entries.push((key.to_string(), Value::Int(seed)));
+            }
+        }
+        let mut versions: Vec<_> = self.versions.iter().collect();
+        versions.sort();
+        for (name, version) in versions {
+            entries.push((
+                format!("{VERSION_PREFIX}{name}"),
+                Value::Str(version.clone()),
+            ));
+        }
+        entries
+    }
+
+    /// What the metadata of a log states. Nothing is filled in; a value of
+    /// another type than the format gives counts as absent.
+    pub fn from_metadata(metadata: &[(String, Value)]) -> Self {
+        let mut found = Provenance::default();
+        for (key, value) in metadata {
+            match (key.as_str(), value) {
+                (SEED, Value::Int(seed)) => found.seed = Some(*seed),
+                (SCHEDULE_SEED, Value::Int(seed)) => found.schedule_seed = Some(*seed),
+                (key, Value::Str(version)) => {
+                    if let Some(name) = key.strip_prefix(VERSION_PREFIX) {
+                        found.versions.push((name.to_string(), version.clone()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        found
+    }
+}

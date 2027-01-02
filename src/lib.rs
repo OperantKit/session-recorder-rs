@@ -40,8 +40,8 @@ mod sink;
 
 pub use error::OklError;
 pub use events::{
-    ComponentChangeEvent, ReinforcerEndEvent, ReinforcerStartEvent, ResponseEvent, SessionEvent,
-    SessionMeta, SessionState, StateChangeEvent, Value,
+    ComponentChangeEvent, Provenance, ReinforcerEndEvent, ReinforcerStartEvent, ResponseEvent,
+    SessionEvent, SessionMeta, SessionState, StateChangeEvent, Value,
 };
 pub use format::{encode_event, materialise, PhaseContext};
 pub use reader::{read_log, read_str, OnUnknown, PhaseKind, PhaseMarker, SessionLog};
