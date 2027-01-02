@@ -47,7 +47,7 @@ unusual numbers, several sessions, and ends or lines that are missing.
 
 | Case | Python | This crate |
 |---|---|---|
-| A type the codebook does not declare | `"warn"`, `"skip"` or `"error"` | `OnUnknown::Skip` or `OnUnknown::Error`; nothing is printed, skipped types are in `SessionLog::unknown_types` (`iter_records` does not report them) |
+| A type the codebook does not declare | `"warn"`, `"skip"` or `"error"` | `OnUnknown::Skip` or `OnUnknown::Error`; nothing is printed, skipped types are in `SessionLog::unknown_types`, and in `Records::unknown_types` for `iter_records` |
 | A file that does not exist | error | error from `iter_records`; `read_log` reads it as an empty log |
 | A missing file or a broken header in `iter_records` | error when the first record is asked for | error from the call itself |
 | How `iter_records` reads | the whole file first, so bytes that are not UTF-8 are an error before the first record | line by line, so the records before such bytes are returned first |
@@ -103,6 +103,33 @@ failure. Python never asks for the file to be put on the disk.
 | Digits of other scripts, such as full-width ones, in `split_code` and in `R<n>` in a file name | read as digits | not digits |
 | A name ending in a point (`Subject S4.`) as the source of the subject | depends on the version: `S4.` before Python 3.14, then `S4` | `S4` |
 
+## The Python package of this repository
+
+The package in [`python`](../../python) is this crate behind the names of the
+Python package. Values are converted as there (in an `int` column `2.7` is
+written as `2`), `on_unknown="warn"` warns, a file that does not exist is an
+error, and `OklSink.lines` and closing at the end of the program are there too.
+These are left:
+
+| Case | Python | The package of this repository |
+|---|---|---|
+| Integers | any size | 64-bit; a larger one is an `OverflowError` when written, and a `ValueError` when read |
+| Digits of other scripts | read as digits | a `ValueError` |
+| `session_start=0`, an `int` | written as `0` | written as `0.0`, as for a `float` |
+| A state that does not exist, or a `response` without an `id` | `KeyError` | `ValueError` |
+| A last line cut inside a character | `UnicodeDecodeError` | dropped like any incomplete last line |
+| U+2028 and other Unicode line ends in a text | end the line, so that the log is refused | part of the text |
+| `iter_records` and bytes that are not UTF-8 | an error before the first record | the records before them are returned first |
+| `on_unknown="warn"` with several types | warned of in the order of the lines | `read_log` warns in the order of the names, and not at all if a line after them is broken |
+| A log file that is moved during the session | `OklSink` begins a second file without a header | `OklSink` goes on in the file that was moved |
+| A log file that is deleted during the session | `OklSink` begins a second file without a header, or is an error if the directory is gone too | the lines are lost without an error |
+| `pickle` and `copy` of an `OklSink` | possible | `TypeError` |
+| A process forked while a `BackgroundOklSink` is open | the lines of the child are lost without an error | `RuntimeError` in the child |
+| A `Protocol` for MED-PC files that makes a row that does not fit | see above | an error before anything is written |
+
+What is said above of `BackgroundOklSink` when its file is gone, and of `close`
+while writing fails, holds for the package too; its second `close` says nothing.
+
 ## Tests
 
 ```bash
@@ -114,3 +141,14 @@ one of the parent directories, or from `OKL_CONFORMANCE_ROOT` (the directory
 holding `valid/` and `invalid/`). Without either they print `SKIP` and pass;
 `cargo test -- --nocapture` shows it. When `OKL_CONFORMANCE_ROOT` is set, a file
 that is not found makes them fail.
+
+Those of the Python package need it installed:
+
+```bash
+pip install "./python[test]"
+pytest python/tests
+```
+
+They fail if the links in its docstrings are not to the present source. After a
+change of `src/`, commit it, run `python scripts/python_links.py`, and commit what
+that writes.

@@ -1,0 +1,21 @@
+[package]
+name = "session-recorder-py"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+description = "Builds the compiled part of the Python package session_recorder, session_recorder._core."
+
+# A crate of its own, so that `cargo test` in the directory above neither builds
+# PyO3 nor needs a Python.
+[workspace]
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+pyo3 = { version = "0.30.1", features = ["abi3-py311", "extension-module"] }
+session-recorder = { path = ".." }

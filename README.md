@@ -79,6 +79,30 @@ Data files of MED-PC IV and V are converted to OKL. Every source event is either
 
 `medpc::read_medpc` reads a file, and `medpc::medpc_to_okl` writes one of its sessions to a log file, replacing one that is already there. A MED-PC file does not say what its codes mean. Conversion needs a description that matches the program that wrote the file. Some are built in, and you can define your own. [Procedure](docs/en/medpc.md)
 
+## From Python
+
+The directory [python](python) builds the Python package `session_recorder` on this crate. It has the names and arguments of the Python implementation, and leaves the reading, writing and splitting to the code here.
+
+```python
+from session_recorder import OklSink, ResponseEvent, read_log
+
+sink = OklSink("fr2.txt")
+sink.write_header(session_name="demo", clock_type="ManualClock", session_start=0.0)
+for i, t in enumerate([1.0, 2.0], start=1):
+    sink.emit(ResponseEvent(id=i, timestamp=t))
+
+print([e.timestamp for e in read_log("fr2.txt").events])  # [1.0, 2.0]
+```
+
+It is not on PyPI: `pip install operantkit-session-recorder` installs the Python implementation, which has the same name. Building it takes Rust 1.85 and Python 3.11 or newer.
+
+```sh
+git clone https://github.com/OperantKit/session-recorder-rs
+pip install ./session-recorder-rs/python
+```
+
+The docstrings link to the lines of the Rust source. Some situations are handled differently from the Python implementation. [Differences](docs/en/python-parity.md#the-python-package-of-this-repository)
+
 ## Installation
 
 Rust 1.84 or newer is required. There are no other dependencies.

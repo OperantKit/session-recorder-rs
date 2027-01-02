@@ -42,7 +42,7 @@ Python のパッケージを実際に動かして確かめるスクリプトが 
 
 | 場面 | Python | この crate |
 |---|---|---|
-| codebook に無い種類 | `"warn"`・`"skip"`・`"error"` | `OnUnknown::Skip` か `OnUnknown::Error`。何も表示せず、飛ばした種類は `SessionLog::unknown_types` に入る (`iter_records` は知らせない) |
+| codebook に無い種類 | `"warn"`・`"skip"`・`"error"` | `OnUnknown::Skip` か `OnUnknown::Error`。何も表示せず、飛ばした種類は `SessionLog::unknown_types` に入る。`iter_records` では `Records::unknown_types` に入る |
 | 存在しないファイル | 誤りになる | `iter_records` は誤りになる。`read_log` は空の記録として読む |
 | `iter_records` で、ファイルが無い、またはヘッダが壊れている | 最初の記録を求めたときに誤りになる | 呼び出した時点で誤りになる |
 | `iter_records` の読み方 | 先にファイル全体を読む。UTF-8 でないバイトがあれば、最初の記録より前に誤りになる | 1 行ずつ読む。UTF-8 でないバイトがあっても、それより前の記録は返す |
@@ -97,6 +97,32 @@ Python は、ディスクに書き切るよう求めることをしない。
 | 全角など、0〜9 以外の数字 (`split_code` と、ファイル名の `R<番号>`) | 数字として読む | 数字として扱わない |
 | 被験体を読み取るファイル名が点で終わる (`Subject S4.`) | 版によって違う。Python 3.14 より前は `S4.`、それ以後は `S4` | `S4` |
 
+## このリポジトリの Python のパッケージ
+
+[`python`](../../python) のパッケージは、この crate を、Python のパッケージと同じ名前で使う物である。
+値は Python と同じように変換する (`int` の列の `2.7` は `2` と書く)。`on_unknown="warn"` は警告し、
+存在しないファイルは誤りになる。`OklSink.lines` も、プログラムの終わりに閉じる動作もある。
+次の違いが残る。
+
+| 場面 | Python | このリポジトリのパッケージ |
+|---|---|---|
+| 整数 | 大きさの制限なし | 64 ビット。超える値は、書くときは `OverflowError`、読むときは `ValueError` になる |
+| 全角など、0〜9 以外の数字 | 数字として読む | `ValueError` になる |
+| 整数の `session_start=0` | `0` と書く | 小数と同じく `0.0` と書く |
+| 存在しない状態の名前、`id` の無い `response` | `KeyError` になる | `ValueError` になる |
+| 最後の行が文字の途中で切れている | `UnicodeDecodeError` になる | 書きかけの最後の行と同じく捨てる |
+| 文字列の中の U+2028 など、Unicode の行の区切り | そこで行が切れ、記録を拒否する | 文字列の一部として読む |
+| `iter_records` で、UTF-8 でないバイトがある | 最初の記録より前に誤りになる | それより前の記録を先に返す |
+| `on_unknown="warn"` で、未知の種類が複数ある | 行の順に警告する | `read_log` は名前の順に警告する。その後に壊れた行があれば、警告せずに誤りになる |
+| セッションの途中で記録のファイルを移した | `OklSink` は、ヘッダの無い 2 つ目のファイルを作る | `OklSink` は、移した先のファイルに書き続ける |
+| セッションの途中で記録のファイルを消した | `OklSink` は、ヘッダの無い 2 つ目のファイルを作る。ディレクトリも無ければ誤りになる | 誤りにならないまま行を失う |
+| `OklSink` の `pickle` と `copy` | できる | `TypeError` になる |
+| `BackgroundOklSink` を開いたまま fork したプロセス | 子の行は、誤りにならないまま失われる | 子で `RuntimeError` になる |
+| MED-PC の `Protocol` が、合わない行を作った | 上の表のとおり | 何も書かないうちに誤りになる |
+
+`BackgroundOklSink` のファイルが無くなったときと、書き込みに失敗している間の `close` は、
+上の表の「この crate」と同じになる。ただし、2 度目の `close` は何も知らせない。
+
 ## テスト
 
 ```bash
@@ -107,3 +133,13 @@ cargo test
 `OKL_CONFORMANCE_ROOT` (`valid/` と `invalid/` を持つディレクトリ) からファイルを読む。
 どちらも無ければ `SKIP` と表示して通る (`cargo test -- --nocapture` で見える)。
 `OKL_CONFORMANCE_ROOT` を設定したときは、ファイルが見つからなければ失敗する。
+
+Python のパッケージのテストは、入れてから走らせる。
+
+```bash
+pip install "./python[test]"
+pytest python/tests
+```
+
+docstring のリンクが今のソースの行を指していなければ、失敗する。`src/` を変えたら、それを
+commit してから `python scripts/python_links.py` を走らせ、書き換わったファイルを commit する。

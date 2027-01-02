@@ -79,6 +79,30 @@ MED-PC IV・V のデータファイルを OKL に変換する。変換元の出�
 
 `medpc::read_medpc` がファイルを読み、`medpc::medpc_to_okl` がその中のセッションを 1 つずつ記録のファイルに書く。書き出し先にファイルがあれば、置き換える。MED-PC のファイルには、コードの意味が書かれていない。変換には、そのファイルを書いたプログラムに対応する記述を要する。組み込みの記述のほか、利用者も定義できる。[変換の手順](docs/ja/medpc.md)
 
+## Python からの利用
+
+[python](python) ディレクトリは、この crate から Python のパッケージ `session_recorder` を作る。名前と引数は Python 実装と同じで、読み取り、書き込み、区間の切り分けはこの crate が行う。
+
+```python
+from session_recorder import OklSink, ResponseEvent, read_log
+
+sink = OklSink("fr2.txt")
+sink.write_header(session_name="demo", clock_type="ManualClock", session_start=0.0)
+for i, t in enumerate([1.0, 2.0], start=1):
+    sink.emit(ResponseEvent(id=i, timestamp=t))
+
+print([e.timestamp for e in read_log("fr2.txt").events])  # [1.0, 2.0]
+```
+
+PyPI にはまだ無い。`pip install operantkit-session-recorder` で入るのは、同じ名前の Python 実装である。作るには Rust 1.85 以上と Python 3.11 以上を要する。
+
+```sh
+git clone https://github.com/OperantKit/session-recorder-rs
+pip install ./session-recorder-rs/python
+```
+
+docstring に、Rust のソースの該当行へのリンクがある。Python 実装と扱いの異なる場面がある。[違う点](docs/ja/python-parity.md#このリポジトリの-python-のパッケージ)
+
 ## 導入
 
 Rust 1.84 以上を要する。ほかの crate には依存しない。
