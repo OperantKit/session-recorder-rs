@@ -119,8 +119,8 @@ fn every_session_is_converted_to_the_bytes_that_python_writes() {
 #[test]
 fn split_code_keeps_codes_that_float_rounding_would_merge() {
     for (token, tick, code) in [
-        ("2436.110", 2436, "110"),
-        ("2432.100", 2432, "100"),
+        ("1536.110", 1536, "110"),
+        ("1532.100", 1532, "100"),
         ("0.999", 0, "999"),
         ("12", 12, ""),
         (".5", 0, "5"),
