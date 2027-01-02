@@ -112,7 +112,7 @@ def test_stripped_varid_layout() -> None:
 def test_stripped_without_marker_is_rejected(tmp_path: Path) -> None:
     values = ["1"] * 16 + ["24", "2", "7"] + ["1"] * 26 + ["0"] * 26
     p = tmp_path / "format2.txt"
-    p.write_text("\r\n".join(values) + "\r\n")
+    p.write_text("\r\n".join(values) + "\r\n", newline="")
     with pytest.raises(ValueError, match="FORMAT 2 / 3"):
         read_medpc(p)
 
@@ -256,7 +256,7 @@ def test_mccutcheon_magazine_training_has_no_time_stamps(tmp_path: Path) -> None
         + ["0"] * 6
     )
     p = tmp_path / "mag.txt"
-    p.write_text("\r\n".join(values) + "\r\n")
+    p.write_text("\r\n".join(values) + "\r\n", newline="")
     (s,) = read_medpc(p)
     conv = medpc_to_okl(s, tmp_path / "mag_okl.txt", protocol="mccutcheon-prpr")
     assert conv.source_events == 0

@@ -65,7 +65,7 @@ def test_reader_accepts_crlf(tmp_log: Path) -> None:
     sink.emit(ResponseEvent(id=1, timestamp=0.0))
     # Rewrite the file with CRLF line endings
     text = tmp_log.read_text(encoding="utf-8")
-    tmp_log.write_text(text.replace("\n", "\r\n"), encoding="utf-8")
+    tmp_log.write_text(text.replace("\n", "\r\n"), encoding="utf-8", newline="")
 
     log = read_log(tmp_log)
     assert log.events == [ResponseEvent(id=1, timestamp=0.0)]
