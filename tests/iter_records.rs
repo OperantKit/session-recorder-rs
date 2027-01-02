@@ -218,9 +218,10 @@ fn the_records_before_a_line_that_is_not_utf8_are_returned() {
 
 #[test]
 fn only_the_lines_asked_for_are_read() {
-    let body: String = (0..10_000)
-        .map(|id| format!("{id}.0\tresponse\t{id}\n"))
-        .collect();
+    let mut body = String::new();
+    for id in 0..10_000 {
+        body.push_str(&format!("{id}.0\tresponse\t{id}\n"));
+    }
     let text = format!("{HEAD}{body}");
     let buffer = 64;
     let (input, taken) = counted(text.as_bytes(), buffer);
