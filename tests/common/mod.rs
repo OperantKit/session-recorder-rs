@@ -46,14 +46,26 @@ pub fn write_all(parsed: &Parsed) -> Result<String, OklError> {
     Ok(text)
 }
 
-/// Write through the sink, as a session does: events with `emit`, phases and
-/// stimuli with their own methods. Only for files with the canonical codebook.
+/// Write through the sink, as a session does: events with `emit`, the other
+/// types with their own methods.
 pub fn write_through_sink(parsed: &Parsed) -> Result<String, OklError> {
     let mut sink = MemorySink::new(Vec::new());
     let meta: SessionMeta = parsed.header.session_meta();
-    sink.write_header(&meta)?;
+    if parsed.header.codebook == format::canonical_codebook() {
+        sink.write_header(&meta)?;
+    } else {
+        sink.write_header_with_codebook(&meta, &parsed.header.codebook)?;
+    }
     let text = |r: &ParsedRecord, name: &str| match r.get(name) {
         Some(Value::Str(s)) => Some(s.clone()),
+        _ => None,
+    };
+    let int = |r: &ParsedRecord, name: &str| match r.get(name) {
+        Some(Value::Int(i)) => Some(*i),
+        _ => None,
+    };
+    let float = |r: &ParsedRecord, name: &str| match r.get(name) {
+        Some(Value::Float(f)) => Some(*f),
         _ => None,
     };
     for r in &parsed.records {
@@ -79,6 +91,38 @@ pub fn write_through_sink(parsed: &Parsed) -> Result<String, OklError> {
             "stimulus_off" => {
                 sink.write_stimulus_off(r.timestamp, &text(r, "stimulus").unwrap())?
             }
+            "apparatus_disconnected" => sink.write_apparatus_disconnected(
+                r.timestamp,
+                &text(r, "operation").unwrap(),
+                float(r, "host_time").unwrap(),
+                float(r, "device_time"),
+                &text(r, "cause").unwrap(),
+                &text(r, "connection").unwrap(),
+            )?,
+            "apparatus_reconnected" => sink.write_apparatus_reconnected(
+                r.timestamp,
+                &text(r, "connection").unwrap(),
+                float(r, "host_time").unwrap(),
+                float(r, "outage").unwrap(),
+            )?,
+            "apparatus_resumed" => sink.write_apparatus_resumed(
+                r.timestamp,
+                float(r, "device_time").unwrap(),
+                match r.get("device_restarted") {
+                    Some(Value::Bool(b)) => Some(*b),
+                    _ => None,
+                },
+                int(r, "lost_lines"),
+            )?,
+            "reinforcer_undelivered" => sink.write_reinforcer_undelivered(
+                r.timestamp,
+                int(r, "id").unwrap(),
+                int(r, "operandum"),
+                &text(r, "reason").unwrap(),
+            )?,
+            "sync_pulse" => {
+                sink.write_sync_pulse(r.timestamp, int(r, "id").unwrap(), float(r, "device_time"))?
+            }
             _ => {
                 use session_recorder::EventSink;
                 sink.emit(&materialise(r)?)?;
@@ -92,6 +136,13 @@ pub fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name)
+}
+
+/// A path in a directory that does not exist yet.
+pub fn temp_path(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("session-recorder-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir.join("nested").join("log.txt")
 }
 
 /// `OKL_CONFORMANCE_ROOT`, or an `OperantKitLog/spec/conformance` checkout next

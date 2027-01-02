@@ -1,5 +1,6 @@
 use std::fmt;
 use std::io;
+use std::path::PathBuf;
 
 /// What can go wrong while writing or reading an OKL v1 log.
 #[derive(Debug)]
@@ -16,6 +17,16 @@ pub enum OklError {
     Log(String),
     /// The file could not be read or written.
     Io(io::Error),
+    /// Some lines are not in the file; see
+    /// [`BackgroundOklSink::close`](crate::BackgroundOklSink::close).
+    Unwritten {
+        /// The file.
+        path: PathBuf,
+        /// How many lines are missing at its end, in part or in full.
+        lines: usize,
+        /// Why the last attempt to write them failed.
+        error: io::Error,
+    },
 }
 
 impl fmt::Display for OklError {
@@ -28,6 +39,13 @@ impl fmt::Display for OklError {
             }
             OklError::Log(m) => write!(f, "the log was not made by read_log or read_str: {m}"),
             OklError::Io(e) => write!(f, "{e}"),
+            OklError::Unwritten { path, lines, error } => {
+                let lines = match lines {
+                    1 => "1 line was".to_string(),
+                    n => format!("{n} lines were"),
+                };
+                write!(f, "{}: {error}; {lines} not written", path.display())
+            }
         }
     }
 }
@@ -35,7 +53,7 @@ impl fmt::Display for OklError {
 impl std::error::Error for OklError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            OklError::Io(e) => Some(e),
+            OklError::Io(e) | OklError::Unwritten { error: e, .. } => Some(e),
             _ => None,
         }
     }

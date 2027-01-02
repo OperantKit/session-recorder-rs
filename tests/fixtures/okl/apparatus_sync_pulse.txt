@@ -1,0 +1,40 @@
+# OKL v1
+# session_name = "apparatus_sync_pulse"
+# clock_type = "monotonic"
+# session_start = 0.0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str connection:str
+#   apparatus_reconnected: connection:str host_time:float outage:float
+#   apparatus_resumed : device_time:float device_restarted:bool? lost_lines:int?
+#   reinforcer_undelivered: id:int operandum:int? reason:str
+#   sync_pulse        : id:int device_time:float?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.25	sync_pulse	1	100.247
+0.5	response	0	0	-
+0.75	sync_pulse	2	-
+1.25	sync_pulse	4	-
+1.5	response	1	0	101.5
+1.5	reinforcer_start	1	1.0	0
+1.5	apparatus_disconnected	write	1.5001	101.5	write failed:\t[Errno 6]\nDevice \\ 装置 not configured	reinforcers
+1.5	reinforcer_undelivered	1	0	write_failed
+4.5	reinforcer_end	1	0
+5.0	apparatus_reconnected	reinforcers	5.0	3.4999
+6.0	apparatus_disconnected	read	6.0	-	\-	both
+7.0	reinforcer_start	2	1.0	-
+7.0	reinforcer_undelivered	2	-	disconnected
+10.0	reinforcer_end	2	-
+1e+16	apparatus_reconnected	both	1e+16	0.30000000000000004
+1e+16	response	2	-	1e-05
+1e+16	apparatus_resumed	1e-05	true	0
+1e+16	apparatus_resumed	-0.0	false	4294967296
+1e+16	apparatus_resumed	3.0	-	-

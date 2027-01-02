@@ -33,6 +33,20 @@ pub const STIMULUS_ON: &str = "stimulus_on";
 /// Event type of the offset of a stimulus presentation.
 pub const STIMULUS_OFF: &str = "stimulus_off";
 
+// Extension types (not canonical). A file that can contain them declares them.
+
+/// Extension type: the port to the apparatus failed.
+pub const APPARATUS_DISCONNECTED: &str = "apparatus_disconnected";
+/// Extension type: the port to the apparatus is open again.
+pub const APPARATUS_RECONNECTED: &str = "apparatus_reconnected";
+/// Extension type: the first thing the apparatus sent after a reconnection has
+/// arrived.
+pub const APPARATUS_RESUMED: &str = "apparatus_resumed";
+/// Extension type: the command for a reinforcer did not go out.
+pub const REINFORCER_UNDELIVERED: &str = "reinforcer_undelivered";
+/// Extension type: a pulse sent to other recording devices.
+pub const SYNC_PULSE: &str = "sync_pulse";
+
 /// Type of a body column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldType {
@@ -114,20 +128,93 @@ const CANONICAL: [(&str, &str); 9] = [
     (STIMULUS_OFF, "stimulus:str"),
 ];
 
-/// The codebook of the nine canonical event types.
-pub fn canonical_codebook() -> Codebook {
+/// Columns of the types about the port to the apparatus.
+const APPARATUS: [(&str, &str); 4] = [
+    (
+        APPARATUS_DISCONNECTED,
+        "operation:str host_time:float device_time:float? cause:str connection:str",
+    ),
+    (
+        APPARATUS_RECONNECTED,
+        "connection:str host_time:float outage:float",
+    ),
+    (
+        APPARATUS_RESUMED,
+        "device_time:float device_restarted:bool? lost_lines:int?",
+    ),
+    (REINFORCER_UNDELIVERED, "id:int operandum:int? reason:str"),
+];
+
+/// Columns of the sync pulse.
+const PULSE: [(&str, &str); 1] = [(SYNC_PULSE, "id:int device_time:float?")];
+
+fn parse_columns(columns: &str) -> Vec<Field> {
+    columns
+        .split(' ')
+        .map(|c| parse_field(c).expect("the columns above are well formed"))
+        .collect()
+}
+
+fn canonical_and(extension: &[(&str, &str)]) -> Codebook {
+    let declared = CANONICAL.iter().chain(extension);
     Codebook(
-        CANONICAL
-            .iter()
-            .map(|(name, columns)| {
-                let fields = columns
-                    .split(' ')
-                    .map(|c| parse_field(c).expect("the canonical columns are well formed"))
-                    .collect();
-                (name.to_string(), fields)
-            })
+        declared
+            .map(|(name, columns)| (name.to_string(), parse_columns(columns)))
             .collect(),
     )
+}
+
+/// The codebook of the nine canonical event types.
+pub fn canonical_codebook() -> Codebook {
+    canonical_and(&[])
+}
+
+/// The codebook of a log written from an apparatus on a port: the canonical
+/// types and those that say when the port was gone and what was lost by it.
+pub fn apparatus_codebook() -> Codebook {
+    canonical_and(&APPARATUS)
+}
+
+/// The codebook of a log that says when sync pulses were sent to other
+/// recording devices: the canonical types and [`SYNC_PULSE`].
+///
+/// To declare the types about the port to the apparatus as well:
+///
+/// ```
+/// use session_recorder::format::{apparatus_codebook, sync_pulse_codebook};
+///
+/// let mut codebook = apparatus_codebook();
+/// for (name, fields) in sync_pulse_codebook().iter() {
+///     codebook.set(name, fields.to_vec());
+/// }
+/// ```
+pub fn sync_pulse_codebook() -> Codebook {
+    canonical_and(&PULSE)
+}
+
+/// Encode a line of an extension type above, its values in the order of the
+/// columns. `codebook` must declare it with those columns.
+pub(crate) fn encode_extension<const N: usize>(
+    timestamp: f64,
+    type_name: &str,
+    values: [Option<Value>; N],
+    codebook: &Codebook,
+) -> Result<String, OklError> {
+    let declared = codebook
+        .get(type_name)
+        .ok_or_else(|| OklError::UnknownType(type_name.to_string()))?;
+    let mut extensions = APPARATUS.iter().chain(&PULSE);
+    let (_, columns) = extensions
+        .find(|(name, _)| *name == type_name)
+        .expect("the type is one of those above");
+    if declared != parse_columns(columns) {
+        return Err(OklError::Record(format!(
+            "the header declares {type_name:?} with other columns than {columns:?}"
+        )));
+    }
+    let names = declared.iter().map(|field| field.name.clone());
+    let args: Vec<_> = names.zip(values).collect();
+    encode_record(timestamp, type_name, &args, codebook)
 }
 
 /// Set `key`, keeping the position of an earlier entry with the same key.

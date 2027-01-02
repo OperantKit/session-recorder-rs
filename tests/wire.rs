@@ -2,6 +2,7 @@
 
 mod common;
 
+use common::temp_path;
 use session_recorder::format::{
     canonical_codebook, decode_str, encode_record, encode_str, parse_event_line, parse_float,
     parse_header, parse_int, Codebook,
@@ -26,12 +27,6 @@ fn log(extra: &str, body: &str) -> Result<session_recorder::SessionLog, OklError
 }
 
 const RESPONSE: &str = "# events:\n#   response : id:int operandum:int?\n";
-
-fn temp_path(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("session-recorder-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    dir.join("nested").join("log.txt")
-}
 
 fn beyond_i64() -> String {
     (i128::from(i64::MAX) + 1).to_string()

@@ -32,6 +32,7 @@ struct ReadmeDoctests;
 #[doc = include_str!("../README.ja.md")]
 struct ReadmeJaDoctests;
 
+mod background;
 mod error;
 pub mod events;
 pub mod format;
@@ -39,6 +40,7 @@ mod reader;
 mod sections;
 mod sink;
 
+pub use background::BackgroundOklSink;
 pub use error::OklError;
 pub use events::{
     ComponentChangeEvent, Provenance, ReinforcerEndEvent, ReinforcerStartEvent, ResponseEvent,

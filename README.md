@@ -55,10 +55,15 @@ The body of `demo.txt` is as follows. From the left: the time in seconds, the ty
 | Destination | Type |
 |---|---|
 | A file | `OklSink` |
+| A file, without waiting for the disk | `BackgroundOklSink` |
 | Memory | `MemorySink` |
 | Any type that implements `std::io::Write` | `OklWriter` |
 
 All of them implement `EventSink`.
+
+`BackgroundOklSink` writes from a thread of its own. When writing fails, it keeps the lines and writes them later in order, and it calls `on_failure` and `on_recovery`. Call `close` at the end: it waits for the last line, and it is an error if some could not be written. A sink that is dropped closes itself and says on standard error what is missing. A process that is killed, or that ends with `std::process::exit`, loses the lines not yet written.
+
+When the port to an apparatus was gone, which reinforcers were not sent, and when sync pulses were sent can be recorded as well. Pass `format::apparatus_codebook()` or `format::sync_pulse_codebook()` to `write_header_with_codebook`. [The columns and how to read them](https://github.com/OperantKit/session-recorder/blob/main/docs/en/format.md#extension-the-port-to-the-apparatus)
 
 | Reading | Function |
 |---|---|
