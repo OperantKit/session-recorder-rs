@@ -6,11 +6,14 @@ below, so the output does not change between runs:
     python scripts/gen_extension_logs.py
 """
 
+import math
 from pathlib import Path
 
 from session_recorder import (
     APPARATUS_CODEBOOK,
+    CANONICAL_CODEBOOK,
     SYNC_PULSE_CODEBOOK,
+    Field,
     OklSink,
     ReinforcerEndEvent,
     ReinforcerStartEvent,
@@ -20,6 +23,27 @@ from session_recorder import (
 )
 
 OUT = Path(__file__).resolve().parent.parent / "tests/fixtures/okl"
+
+# The types that operantkit-cli declares for the trials of a session.
+TRIAL_CODEBOOK = {
+    **CANONICAL_CODEBOOK,
+    "trial_start": (Field("trial", "int", False), Field("correct", "str", True)),
+    "trial_end": (
+        Field("trial", "int", False),
+        Field("is_correct", "bool", True),
+        Field("outcome", "str", True),
+        Field("choice", "str", True),
+    ),
+}
+# One type for each type of column, and one without columns.
+VALUE_CODEBOOK = {
+    **CANONICAL_CODEBOOK,
+    "count": (Field("value", "int", True),),
+    "level": (Field("value", "float", True),),
+    "note": (Field("value", "str", True),),
+    "door": (Field("value", "bool", True),),
+    "mark": (),
+}
 
 
 def outages(sink):
@@ -67,11 +91,51 @@ def pulses(sink):
     sink.write_custom(timestamp=1.25, type="sync_pulse", args={"id": 4, "device_time": None})
 
 
+def trials(sink):
+    """A matching trial, a no-go trial and one where nothing depends on a response."""
+    sink.write_custom(timestamp=0.0, type="trial_start", args={"trial": 1, "correct": "choice_1"})
+    sink.write_stimulus_on(timestamp=0.0, stimulus="comparisons")
+    sink.emit(ResponseEvent(id=1, timestamp=1.25, operandum=1))
+    sink.write_stimulus_off(timestamp=1.25, stimulus="comparisons")
+    sink.write_custom(
+        timestamp=1.25,
+        type="trial_end",
+        args={"trial": 1, "is_correct": True, "outcome": "correct", "choice": "choice_1"},
+    )
+    sink.emit(ReinforcerStartEvent(id=1, timestamp=1.25, operandum=1))
+    sink.emit(ReinforcerEndEvent(id=1, timestamp=4.25, operandum=1))
+    sink.write_custom(timestamp=6.25, type="trial_start", args={"trial": 2, "correct": "nogo"})
+    sink.emit(ResponseEvent(id=2, timestamp=7.1))
+    sink.write_custom(
+        timestamp=7.1,
+        type="trial_end",
+        args={"trial": 2, "is_correct": False, "outcome": "incorrect", "choice": None},
+    )
+    sink.write_custom(timestamp=12.1, type="trial_start", args={"trial": 3, "correct": None})
+    sink.write_custom(timestamp=17.1, type="trial_end", args={"trial": 3})
+
+
+def values(sink):
+    """Unusual values for each type of column; time goes on by 1 per line."""
+    lines = [("count", v) for v in (0, -3, 2**53 + 1, None)]
+    lines += [("level", v) for v in (0.1 + 0.2, -0.0, 1e16, 1e-5, 2, 2**53 + 1)]
+    lines += [("level", v) for v in (math.inf, -math.inf, None)]
+    lines += [("note", v) for v in ("left\tmagazine", "a\nb\rc\\d", "-", "--", "\\-", "")]
+    lines += [("note", v) for v in (" ", "nan", "装置", None)]
+    lines += [("door", v) for v in (True, False, None)]
+    for timestamp, (kind, value) in enumerate(lines):
+        sink.write_custom(timestamp=timestamp, type=kind, args={"value": value})
+    sink.write_custom(timestamp=len(lines), type="count", args={})
+    sink.write_custom(timestamp=1e16, type="mark", args={})
+
+
 LOGS = {
     "no_extension": (None, []),
     "apparatus": (APPARATUS_CODEBOOK, [outages]),
     "sync_pulse": (SYNC_PULSE_CODEBOOK, [pulses]),
     "apparatus_sync_pulse": ({**APPARATUS_CODEBOOK, **SYNC_PULSE_CODEBOOK}, [pulses, outages]),
+    "trials": (TRIAL_CODEBOOK, [trials]),
+    "custom_values": (VALUE_CODEBOOK, [values]),
 }
 for name, (codebook, parts) in LOGS.items():
     path = OUT / f"{name}.txt"

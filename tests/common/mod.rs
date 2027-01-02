@@ -123,6 +123,9 @@ pub fn write_through_sink(parsed: &Parsed) -> Result<String, OklError> {
             "sync_pulse" => {
                 sink.write_sync_pulse(r.timestamp, int(r, "id").unwrap(), float(r, "device_time"))?
             }
+            other if format::canonical_codebook().get(other).is_none() => {
+                sink.write_custom(r.timestamp, other, &r.args)?
+            }
             _ => {
                 use session_recorder::EventSink;
                 sink.emit(&materialise(r)?)?;

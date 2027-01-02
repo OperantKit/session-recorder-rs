@@ -1,0 +1,30 @@
+# OKL v1
+# session_name = "trials"
+# clock_type = "monotonic"
+# session_start = 0.0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   trial_start       : trial:int correct:str?
+#   trial_end         : trial:int is_correct:bool? outcome:str? choice:str?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	trial_start	1	choice_1
+0.0	stimulus_on	comparisons
+1.25	response	1	1	-
+1.25	stimulus_off	comparisons
+1.25	trial_end	1	true	correct	choice_1
+1.25	reinforcer_start	1	1.0	1
+4.25	reinforcer_end	1	1
+6.25	trial_start	2	nogo
+7.1	response	2	-	-
+7.1	trial_end	2	false	incorrect	-
+12.1	trial_start	3	-
+17.1	trial_end	3	-	-	-

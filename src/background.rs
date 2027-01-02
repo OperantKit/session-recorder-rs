@@ -1,5 +1,5 @@
 use crate::error::OklError;
-use crate::events::{SessionEvent, SessionMeta};
+use crate::events::{SessionEvent, SessionMeta, Value};
 use crate::format::{canonical_codebook, Codebook, PhaseContext};
 use crate::sink::{open_empty, write_methods, EventSink, OklWriter};
 use std::fmt;

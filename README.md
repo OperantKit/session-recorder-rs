@@ -65,6 +65,8 @@ All of them implement `EventSink`.
 
 When the port to an apparatus was gone, which reinforcers were not sent, and when sync pulses were sent can be recorded as well. Pass `format::apparatus_codebook()` or `format::sync_pulse_codebook()` to `write_header_with_codebook`. [The columns and how to read them](https://github.com/OperantKit/session-recorder/blob/main/docs/en/format.md#extension-the-port-to-the-apparatus)
 
+Other types of events, such as the start of a trial, can be added too. Declare the type and its columns in the codebook passed to `write_header_with_codebook`, and write each line with `write_custom`, giving the columns by name. A line that does not fit the declaration is an error, and nothing is written.
+
 | Reading | Function |
 |---|---|
 | A whole record | `read_log` (a file), `read_str` (text) |

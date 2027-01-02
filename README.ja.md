@@ -65,6 +65,8 @@ fn main() -> Result<(), OklError> {
 
 装置とのポートが切れていた時間、送れなかった強化子、同期パルスを送った時刻も記録できる。`write_header_with_codebook` に `format::apparatus_codebook()` か `format::sync_pulse_codebook()` を渡す。[列の意味と読み方](https://github.com/OperantKit/session-recorder/blob/main/docs/ja/format.md#拡張-機器とのポート)
 
+試行の始まりなど、ほかの種類の出来事も足せる。`write_header_with_codebook` に渡す codebook で種類とその列を宣言し、`write_custom` に列の名前と値を渡して 1 行ずつ書く。宣言に合わない行はエラーとし、何も書かない。
+
 | 読み取り | 関数 |
 |---|---|
 | 記録の全体 | `read_log` (ファイル)、`read_str` (文字列) |

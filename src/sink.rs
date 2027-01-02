@@ -43,7 +43,8 @@ impl<W: Write> OklWriter<W> {
     /// Pass [`format::apparatus_codebook`] for a log that is to say when the
     /// port to the apparatus was gone, and [`format::sync_pulse_codebook`] for
     /// one with sync pulses. The records of those types are refused if the
-    /// header does not declare them.
+    /// header does not declare them. Declare a type of your own to write its
+    /// records with [`OklWriter::write_custom`].
     pub fn write_header_with_codebook(
         &mut self,
         meta: &SessionMeta,
@@ -98,6 +99,44 @@ impl<W: Write> OklWriter<W> {
     /// Write the offset of a stimulus presentation.
     pub fn write_stimulus_off(&mut self, timestamp: f64, stimulus: &str) -> Result<(), OklError> {
         self.line(format::encode_stimulus_off(timestamp, stimulus))
+    }
+
+    /// Write a record of a type that is not canonical: `args` holds its columns
+    /// by name, as in [`ParsedRecord::args`](format::ParsedRecord::args). Their
+    /// order does not matter, and an optional one may be left out. Of a name that
+    /// is given twice, the first value is written.
+    ///
+    /// It is an error, and nothing is written, if the header does not declare
+    /// the type, if the type is canonical (those have [`EventSink::emit`] and
+    /// methods of their own), if a name is not a column of the type, or if a
+    /// value is missing or of another type than its column. An integer in a
+    /// `float` column is not an error; it is written as a float.
+    ///
+    /// ```
+    /// use session_recorder::format::{canonical_codebook, Field, FieldType};
+    /// use session_recorder::{MemorySink, SessionMeta, Value};
+    ///
+    /// # fn main() -> Result<(), session_recorder::OklError> {
+    /// let mut codebook = canonical_codebook();
+    /// let port = Field { name: "port".to_string(), ty: FieldType::Str, optional: false };
+    /// codebook.set("head_entry", vec![port]);
+    ///
+    /// let mut sink = MemorySink::new(Vec::new());
+    /// sink.write_header_with_codebook(&SessionMeta::new("demo", "monotonic", 0.0), &codebook)?;
+    /// let port = Value::Str("left".to_string());
+    /// sink.write_custom(1.5, "head_entry", &[("port".to_string(), Some(port))])?;
+    /// assert!(sink.into_string().ends_with("\n1.5\thead_entry\tleft\n"));
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn write_custom(
+        &mut self,
+        timestamp: f64,
+        type_name: &str,
+        args: &[(String, Option<Value>)],
+    ) -> Result<(), OklError> {
+        let codebook = self.codebook.as_ref().ok_or_else(no_header)?;
+        self.line(format::encode_custom(timestamp, type_name, args, codebook)?)
     }
 
     /// Write that the port to the apparatus failed. The arguments after
@@ -304,6 +343,17 @@ macro_rules! write_methods {
             stimulus: &str,
         ) -> Result<(), OklError> {
             self.writer()?.write_stimulus_off(timestamp, stimulus)
+        }
+
+        /// Write a record of a type that is not canonical; see
+        /// [`OklWriter::write_custom`].
+        pub fn write_custom(
+            &mut self,
+            timestamp: f64,
+            type_name: &str,
+            args: &[(String, Option<Value>)],
+        ) -> Result<(), OklError> {
+            self.writer()?.write_custom(timestamp, type_name, args)
         }
 
         /// Write that the port to the apparatus failed; see

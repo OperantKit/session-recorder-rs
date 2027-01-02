@@ -7,6 +7,8 @@
 - ヘッダ、正式な codebook、エスケープ、出来事の種類ごとの列。
 - 装置とのポートについての行と同期パルスの行、それらを宣言する codebook。ヘッダが
   宣言していない種類の行は誤りになり、何も書かない。
+- ヘッダが宣言したほかの種類の行: `write_custom` に、列の名前と値で渡す。同じ種類、
+  同じ名前、同じ値の欠けが誤りになる。
 - 小数の書き方: `format::fmt_float` は Python の `repr(float)` と同じ文字列を返す。
 - `iter_records` が 1 件ずつ返す記録と、誤りで止まる行。
 - `schedule_sections` と `phase_sections` が返す区間。
@@ -21,8 +23,8 @@
   このファイルは出来事の種類を 1 つも宣言しておらず、どちらの writer も、代わりに
   正式な種類を書く。
 - Python が書いた記録 (`tests/fixtures/okl/`) は、書き直すとバイト単位で一致する。
-  ポートについての行と同期パルスのある記録は、Python と同じ呼び出しからも、同じ
-  バイトになる。
+  ポートについての行、同期パルス、セッションの試行、そのほかの宣言した種類のある記録は、
+  Python と同じ呼び出しからも、同じバイトになる。
 - Python のテストが使う記録 (`tests/fixtures/python_tests/`) から、そのテストが
   期待するとおりの記録と区間が得られる。
 - 作り物の MED-PC のファイル (`tests/fixtures/medpc/input/`) からは、Python と同じ値を
@@ -56,8 +58,9 @@ Python のパッケージを実際に動かして確かめるスクリプトが 
 | 場面 | Python | この crate |
 |---|---|---|
 | 正式な codebook 以外を使う | `write_header(codebook=...)` | `write_header_with_codebook` |
-| `sync_pulse` | `write_custom` で書く。ヘッダが宣言したほかの種類も書ける | `write_sync_pulse` で書く。ほかの種類を書くメソッドは無い。行は `format::encode_record` で作れる |
-| ヘッダが `sync_pulse` を別の列で宣言している | ヘッダの列で書く | 誤りになる |
+| `sync_pulse` | `write_custom` で書く | `write_sync_pulse` で書く。ヘッダが宣言したほかの種類と同じく、`write_custom` でも書ける |
+| ヘッダが `sync_pulse` を別の列で宣言している | ヘッダの列で書く | `write_sync_pulse` は誤りになる。`write_custom` はヘッダの列で書く |
+| `write_custom` に渡した値の型が、列の型と違う | `int()`・`float()`・`str()` で変換できれば、変換して書く。`int` の列の `2.7` は `2`、`"3"` は `3` になり、`str` の列の数はその文字列になる。`bool` をほかの型の列に渡すか、`bool` の列にほかの型を渡すと、誤りになる | 誤りになる。`float` の列の整数だけは、どちらも小数として書く |
 | それまでに書いた行 | `OklSink.lines` | メモリに残さない |
 
 ### `BackgroundOklSink`

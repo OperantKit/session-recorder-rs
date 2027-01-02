@@ -217,6 +217,32 @@ pub(crate) fn encode_extension<const N: usize>(
     encode_record(timestamp, type_name, &args, codebook)
 }
 
+/// Encode a line of a type that is not canonical and that `codebook` declares.
+/// Every name in `args` must be one of its columns.
+pub(crate) fn encode_custom(
+    timestamp: f64,
+    type_name: &str,
+    args: &[(String, Option<Value>)],
+    codebook: &Codebook,
+) -> Result<String, OklError> {
+    if CANONICAL.iter().any(|(name, _)| *name == type_name) {
+        return Err(OklError::Record(format!(
+            "{type_name:?} is a canonical type; write_custom is for the others"
+        )));
+    }
+    let fields = codebook
+        .get(type_name)
+        .ok_or_else(|| OklError::UnknownType(type_name.to_string()))?;
+    for (name, _) in args {
+        if !fields.iter().any(|field| field.name == *name) {
+            return Err(OklError::Record(format!(
+                "{type_name:?} has no field {name:?}"
+            )));
+        }
+    }
+    encode_record(timestamp, type_name, args, codebook)
+}
+
 /// Set `key`, keeping the position of an earlier entry with the same key.
 pub(crate) fn set_key<V>(entries: &mut Vec<(String, V)>, key: String, value: V) {
     match entries.iter_mut().find(|(k, _)| *k == key) {

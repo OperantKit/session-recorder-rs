@@ -9,6 +9,8 @@
 - The lines about the port to the apparatus and the sync pulses, and the
   codebooks that declare them. A header that does not declare a type refuses
   its lines, and nothing is written.
+- The lines of other types that the header declares: `write_custom` takes their
+  columns by name, and refuses the same types, names and missing values.
 - The spelling of floats: `format::fmt_float` gives the same characters as
   Python's `repr(float)`.
 - The records that `iter_records` gives one at a time, and the line at which it
@@ -25,8 +27,8 @@ Checked by the tests:
   `04-empty-body.txt`, which declares no event types; both writers put the
   canonical ones in their place;
 - logs written by Python (`tests/fixtures/okl/`) are reproduced byte for byte,
-  and the calls that wrote those with the types about the port and the sync
-  pulses write the same bytes here;
+  and the calls that wrote those with the types about the port, the sync pulses,
+  the trials of a session and other declared types write the same bytes here;
 - the logs of the Python tests (`tests/fixtures/python_tests/`) give the records
   and sections that those tests expect;
 - the made-up MED-PC files in `tests/fixtures/medpc/input/` are read with the same
@@ -61,8 +63,9 @@ unusual numbers, several sessions, and ends or lines that are missing.
 | Case | Python | This crate |
 |---|---|---|
 | Another codebook than the canonical one | `write_header(codebook=...)` | `write_header_with_codebook` |
-| `sync_pulse` | `write_custom`, which also takes any other type the header declares | `write_sync_pulse`; other types have no method, `format::encode_record` gives their line |
-| A header that declares `sync_pulse` with other columns | the columns of the header are written | refused |
+| `sync_pulse` | `write_custom` | `write_sync_pulse`, or `write_custom` as for any other type the header declares |
+| A header that declares `sync_pulse` with other columns | the columns of the header are written | refused by `write_sync_pulse`; `write_custom` writes the columns of the header |
+| A value of another type than its column in `write_custom` | converted where `int()`, `float()` or `str()` can: in an `int` column `2.7` is written as `2` and `"3"` as `3`, and in a `str` column a number as its text; a `bool` in another column, and anything else in a `bool` column, is an error | an error, except for an integer in a `float` column, which both write as a float |
 | The lines written so far | `OklSink.lines` | not kept in memory |
 
 ### `BackgroundOklSink`
