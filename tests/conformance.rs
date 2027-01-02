@@ -2,6 +2,7 @@
 //!
 //! The files are not copied into this crate. Without a checkout the tests
 //! print a SKIP line and pass; set `OKL_CONFORMANCE_ROOT` to point at one.
+//! When it is set, a file that is not found is a failure.
 
 mod common;
 
@@ -13,9 +14,18 @@ use session_recorder::{
 };
 use std::path::PathBuf;
 
+/// Print a SKIP line, or fail when `OKL_CONFORMANCE_ROOT` is set.
+fn skip(reason: &str) {
+    assert!(
+        std::env::var_os("OKL_CONFORMANCE_ROOT").is_none(),
+        "{reason}"
+    );
+    eprintln!("SKIP: {reason}");
+}
+
 fn files(kind: &str) -> Option<Vec<PathBuf>> {
     let Some(root) = conformance_root() else {
-        eprintln!("SKIP: no OperantKitLog/spec/conformance checkout; set OKL_CONFORMANCE_ROOT");
+        skip("no OperantKitLog/spec/conformance checkout; set OKL_CONFORMANCE_ROOT");
         return None;
     };
     let files = txt_files(&root.join(kind));
@@ -167,7 +177,7 @@ fn phases_without_a_schedule_are_told_from_the_schedule_section() {
         .into_iter()
         .find(|p| name(p) == "08-phase-ended-by.txt")
     else {
-        eprintln!("SKIP: 08-phase-ended-by.txt is not in the OperantKitLog checkout");
+        skip("08-phase-ended-by.txt is not in the OperantKitLog checkout");
         return;
     };
     let text = std::fs::read_to_string(path).unwrap();
@@ -207,7 +217,7 @@ fn phases_without_a_schedule_are_told_from_the_schedule_section() {
 fn ended_by(file: &str) -> Option<Vec<(String, Option<String>)>> {
     let path = files("valid")?.into_iter().find(|p| name(p) == file);
     let Some(path) = path else {
-        eprintln!("SKIP: {file} is not in the OperantKitLog checkout");
+        skip(&format!("{file} is not in the OperantKitLog checkout"));
         return None;
     };
     let text = std::fs::read_to_string(path).unwrap();

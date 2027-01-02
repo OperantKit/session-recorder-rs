@@ -103,3 +103,4 @@ cargo test
 適合テストは、親ディレクトリのどれかの隣にある OperantKitLog の checkout か、
 `OKL_CONFORMANCE_ROOT` (`valid/` と `invalid/` を持つディレクトリ) からファイルを読む。
 どちらも無ければ `SKIP` と表示して通る (`cargo test -- --nocapture` で見える)。
+`OKL_CONFORMANCE_ROOT` を設定したときは、ファイルが見つからなければ失敗する。

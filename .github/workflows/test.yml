@@ -1,0 +1,78 @@
+# Clean-clone CI: cargo test on Linux, macOS and Windows with the conformance
+# files of OperantKitLog, cloned next to this crate. OKL_CONFORMANCE_ROOT is
+# set, so a file that is not found fails the run instead of being skipped.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-test:
+    name: cargo test (${{ matrix.os }}, ${{ matrix.toolchain }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        toolchain: [stable]
+        include:
+          # The rust-version of Cargo.toml.
+          - os: ubuntu-latest
+            toolchain: "1.84"
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+      OKL_CONFORMANCE_ROOT: ${{ github.workspace }}/../OperantKitLog/spec/conformance
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # The tests compare the files byte for byte, so Git must not convert the
+      # line endings on Windows.
+      - name: Check out OperantKitLog next to this crate (conformance files)
+        shell: bash
+        run: git clone --depth 1 -c core.autocrlf=false https://github.com/OperantKit/OperantKitLog ../OperantKitLog
+
+      - name: Install Rust
+        shell: bash
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+
+      - name: cargo test
+        run: cargo test --no-fail-fast
+
+  lint:
+    name: clippy and rustfmt
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+            --component clippy,rustfmt
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo fmt
+        run: cargo fmt --check
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0

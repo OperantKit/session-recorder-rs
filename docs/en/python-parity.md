@@ -109,4 +109,5 @@ cargo test
 The conformance tests read the files of OperantKitLog from a checkout beside
 one of the parent directories, or from `OKL_CONFORMANCE_ROOT` (the directory
 holding `valid/` and `invalid/`). Without either they print `SKIP` and pass;
-`cargo test -- --nocapture` shows it.
+`cargo test -- --nocapture` shows it. When `OKL_CONFORMANCE_ROOT` is set, a file
+that is not found makes them fail.
